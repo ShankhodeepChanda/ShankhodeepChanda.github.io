@@ -720,7 +720,7 @@
       add(dl, ".mag-u", 1.25, 3.2);
     });
     document.querySelectorAll(
-      ".lede, main p:not(.links), .paper li, .plain li, main h3, .skills dt, .skills dd"
+      ".greeting, .lede, main p:not(.links), .paper li, .plain li, main h3, .skills dt, .skills dd"
     ).forEach((el) => {
       if (el.closest(".stats")) return;
       splitWords(el);
