@@ -19,11 +19,12 @@
         t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
       }
       document.documentElement.setAttribute("data-theme", t);
+      document.documentElement.classList.add("js");
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Unbounded:wght@200..900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -45,30 +46,10 @@
       </p>
     </div>
 
-    <figure class="orrery" aria-labelledby="orrery-cap">
+    <figure class="orrery">
       <div class="orr-stage">
-        <canvas id="orrery" tabindex="0" role="img" aria-label="Interactive model of the solar system. Arrow keys turn and tilt it, space pauses it, and the planet buttons below show each planet's details."></canvas>
-        <div class="orr-card" aria-live="polite">
-          <p class="orr-name">Earth</p>
-          <dl>
-            <div><dt>From the Sun</dt><dd data-k="dist">1.00 AU</dd></div>
-            <div><dt>One orbit</dt><dd data-k="period">365 days</dd></div>
-            <div><dt>Radius</dt><dd data-k="radius">6,371 km</dd></div>
-          </dl>
-          <p class="orr-fact">The yardstick for the rest: one astronomical unit, one year.</p>
-        </div>
+        <canvas id="orrery" tabindex="0" role="img" aria-label="Animated model of the solar system. Drag it, or use the arrow keys, to turn and tilt it."></canvas>
       </div>
-      <div class="orr-controls">
-        <div class="orr-legend" role="group" aria-label="Show a planet's details"></div>
-        <div class="orr-time">
-          <button class="orr-btn orr-play" type="button">Pause</button>
-          <label class="orr-speed">Speed <input type="range" min="0" max="8" step="1" value="4"></label>
-          <output class="orr-rate">30 days per second</output>
-          <p class="orr-date" aria-live="off">Today</p>
-          <button class="orr-btn orr-today" type="button">Back to today</button>
-        </div>
-      </div>
-      <figcaption id="orrery-cap">The planets start where they are today and orbit at their real relative speeds; distances are compressed to fit. Drag to turn and tilt the system, or pick a planet. It's a canvas rebuild of my <a href="#solar">Solar System</a> project.</figcaption>
     </figure>
   </header>
 

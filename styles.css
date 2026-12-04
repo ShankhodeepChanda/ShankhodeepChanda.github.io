@@ -9,7 +9,8 @@
   --orange: #FF7F0E;     /* tab:orange, marks only */
 
   --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
-  --body: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --body: "Newsreader", Georgia, "Times New Roman", serif;
+  --heading: "Unbounded", "Bricolage Grotesque", system-ui, sans-serif;
 
   --measure: 66ch;
   --gutter: clamp(1.25rem, 4vw, 3rem);
@@ -69,8 +70,8 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--body);
-  font-size: 1.125rem;
-  line-height: 1.65;
+  font-size: 1.1875rem;
+  line-height: 1.6;
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -179,101 +180,9 @@ a:hover { text-decoration-thickness: 2px; }
   border-radius: 4px;
 }
 #orrery.is-dragging { cursor: grabbing; }
-#orrery.is-over-planet { cursor: pointer; }
-
-.orr-card {
-  position: absolute;
-  left: 0; top: 0;
-  width: 16.5rem;
-  padding: .9rem 1.1rem 1rem;
-  background: var(--card);
-  border: 1px solid var(--grid);
-  border-radius: 4px;
-  pointer-events: none;
-}
-.orr-name {
-  font-family: var(--display);
-  font-weight: 700;
-  font-size: 1.5rem;
-  letter-spacing: -0.02em;
-  margin: 0 0 .5rem;
-  display: flex; align-items: center; gap: .55rem;
-}
-.orr-name::before {
-  content: "";
-  width: .7rem; height: .7rem;
-  border-radius: 50%;
-  background: var(--swatch, var(--blue));
-}
-.orr-card dl { margin: 0 0 .6rem; }
-.orr-card dl > div {
-  display: flex; justify-content: space-between; gap: 1rem;
-  padding: .2rem 0;
-  border-bottom: 1px solid var(--grid);
-  font-family: var(--display);
-  font-size: .95rem;
-}
-.orr-card dt { color: var(--ink-2); }
-.orr-card dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
-.orr-fact { font-size: .95rem; line-height: 1.45; margin: 0; }
-
-.orr-controls {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: .75rem 2rem;
-  margin-top: .9rem;
-  font-family: var(--display);
-}
-.orr-legend { display: flex; flex-wrap: wrap; gap: .25rem; }
-.orr-key {
-  display: inline-flex; align-items: center; gap: .4rem;
-  font: 500 .92rem/1 var(--display);
-  color: var(--ink-2);
-  background: none;
-  border: 1.5px solid transparent;
-  border-radius: 999px;
-  padding: .45rem .7rem;
-  cursor: pointer;
-}
-.orr-key:hover { color: var(--ink); border-color: var(--grid); }
-.orr-key[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
-.orr-key .sw { width: .6rem; height: .6rem; border-radius: 50%; }
-
-.orr-time {
-  display: flex; flex-wrap: wrap; align-items: center;
-  gap: .5rem 1rem;
-  font-size: .95rem;
-}
-.orr-btn {
-  font: 600 .92rem/1 var(--display);
-  color: var(--ink);
-  background: none;
-  border: 1.5px solid var(--ink);
-  border-radius: 999px;
-  padding: .5rem .85rem;
-  cursor: pointer;
-}
-.orr-btn:hover { background: var(--ink); color: var(--paper); }
-.orr-speed { display: inline-flex; align-items: center; gap: .5rem; color: var(--ink-2); }
-.orr-speed input { width: 7rem; accent-color: var(--blue); }
-.orr-rate, .orr-date { color: var(--ink-2); font-variant-numeric: tabular-nums; margin: 0; }
-.orr-date { color: var(--ink); font-weight: 600; min-width: 7.5rem; }
-
-.orrery figcaption {
-  font-family: var(--body);
-  font-style: italic;
-  font-size: 1rem;
-  color: var(--ink-2);
-  margin-top: .9rem;
-  max-width: 70ch;
-}
 
 @media (max-width: 719px) {
-  .orr-stage { height: auto; }
-  #orrery { position: relative; height: 290px; }
-  .orr-card { position: static; width: auto; margin-top: .75rem; }
+  .orr-stage { height: 300px; }
 }
 
 /* ---------- Two-column layout ---------- */
@@ -339,10 +248,12 @@ main > section {
 main > section:first-child { border-top-color: transparent; }
 
 main h2 {
-  font-size: clamp(1.9rem, 3.4vw, 2.5rem);
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  margin-bottom: 1.75rem;
+  font-family: var(--heading);
+  font-size: clamp(1.7rem, 3.1vw, 2.35rem);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin-bottom: 1.9rem;
 }
 
 main h3 {
@@ -403,6 +314,10 @@ main .entry p,
 .stats > div {
   padding: .1rem 1rem;
   border-left: 1px solid var(--grid);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: .2rem;
 }
 .stats dt {
   font-family: var(--display);
@@ -411,9 +326,9 @@ main .entry p,
 }
 .stats dd {
   margin: 0;
-  font-family: var(--display);
-  font-weight: 700;
-  font-size: 1.65rem;
+  font-family: var(--heading);
+  font-weight: 600;
+  font-size: 1.4rem;
   letter-spacing: -0.02em;
   line-height: 1.2;
   font-variant-numeric: tabular-nums lining-nums;
@@ -495,9 +410,9 @@ main .entry p,
 /* Contact */
 .email { margin: 1.5rem 0 1.5rem; }
 .email a {
-  font-family: var(--display);
-  font-weight: 700;
-  font-size: clamp(1.35rem, 4.2vw, 2.4rem);
+  font-family: var(--heading);
+  font-weight: 600;
+  font-size: clamp(1.05rem, 3.6vw, 2.05rem);
   letter-spacing: -0.025em;
   color: var(--ink);
   text-decoration-color: var(--orange);
@@ -525,4 +440,105 @@ main .entry p,
 /* Mobile section nav: none needed beyond hero links; sections are short */
 @media (max-width: 1023px) {
   main > section { padding-top: 3.5rem; }
+}
+
+/* =====================================================================
+   Animations (only when JS is running; everything is visible without it)
+   ===================================================================== */
+
+/* Section headings: letters sweep in from hairline to heavy weight */
+.split-word { display: inline-block; white-space: nowrap; }
+.split-ch { display: inline-block; }
+html.js .anim-ready .split-ch {
+  font-weight: 200;
+  opacity: 0;
+  transform: translateY(.35em);
+  transition:
+    font-weight .9s cubic-bezier(.2, .7, .2, 1),
+    opacity .5s ease,
+    transform .7s cubic-bezier(.2, .7, .2, 1);
+  transition-delay: calc(var(--i) * 32ms);
+}
+html.js .anim-ready.is-in .split-ch { font-weight: 750; opacity: 1; transform: none; }
+
+/* Blocks rise into place, staggered within their group */
+html.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity .7s ease, transform .8s cubic-bezier(.2, .7, .2, 1);
+  transition-delay: var(--d, 0ms);
+}
+html.js [data-reveal].is-in { opacity: 1; transform: none; }
+
+/* Stat rules draw downward as the numbers count up */
+.stats > div { position: relative; border-left-color: transparent; }
+.stats > div::before {
+  content: "";
+  position: absolute; left: -1px; top: 0;
+  width: 1px; height: 100%;
+  background: var(--grid);
+  transform-origin: top;
+}
+html.js .stats:not(.is-in) > div::before { transform: scaleY(0); }
+html.js .stats > div::before { transition: transform .8s cubic-bezier(.2, .7, .2, 1) calc(var(--i, 0) * 90ms); }
+
+/* Timeline: the dot and rule beside each date */
+@media (min-width: 720px) {
+  .timeline .entry { position: relative; }
+  .timeline .when { position: relative; padding-left: 1.1rem; }
+  .timeline .when::before {
+    content: "";
+    position: absolute; left: 0; top: .5em;
+    width: .45rem; height: .45rem;
+    border-radius: 50%;
+    background: var(--orange);
+    transition: transform .5s cubic-bezier(.3, 1.6, .5, 1) .15s;
+  }
+  html.js .timeline .entry[data-reveal]:not(.is-in) .when::before { transform: scale(0); }
+}
+
+/* Project figures draw themselves */
+.fig .draw { stroke-dasharray: 1; stroke-dashoffset: 0; }
+html.js .fig:not(.is-in) .draw { stroke-dashoffset: 1; }
+html.js .fig .draw { transition: stroke-dashoffset 1.4s cubic-bezier(.45, 0, .2, 1) var(--d, 0ms); }
+
+.fig .pop { transform-box: fill-box; transform-origin: center; }
+html.js .fig:not(.is-in) .pop { transform: scale(0); opacity: 0; }
+html.js .fig .pop { transition: transform .5s cubic-bezier(.3, 1.5, .5, 1) var(--d, 0ms), opacity .3s ease var(--d, 0ms); }
+
+/* Solar System thumbnail: planets orbit while you hover the project */
+.fig .orbiter { transform-origin: 160px 90px; animation: orbit var(--dur, 10s) linear infinite; animation-play-state: paused; }
+.project:hover .fig .orbiter,
+.project:focus-within .fig .orbiter { animation-play-state: running; }
+@keyframes orbit { to { transform: rotate(360deg); } }
+
+/* Links: underline redraws from the left on hover */
+.links a, .contact-links a {
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) left bottom / 100% 1px no-repeat;
+  padding-bottom: 2px;
+}
+.links a:hover, .contact-links a:hover {
+  background-size: 100% 2px;
+  animation: underline-sweep .5s cubic-bezier(.2, .7, .2, 1);
+}
+@keyframes underline-sweep { from { background-size: 0 2px; } to { background-size: 100% 2px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  html.js .anim-ready .split-ch,
+  html.js [data-reveal],
+  html.js .stats > div::before,
+  html.js .fig .draw,
+  html.js .fig .pop,
+  .timeline .when::before {
+    transition: none !important;
+  }
+  html.js .anim-ready .split-ch { font-weight: 750; opacity: 1; transform: none; }
+  html.js [data-reveal] { opacity: 1; transform: none; }
+  html.js .stats:not(.is-in) > div::before { transform: none; }
+  html.js .fig:not(.is-in) .draw { stroke-dashoffset: 0; }
+  html.js .fig:not(.is-in) .pop { transform: none; opacity: 1; }
+  html.js .timeline .entry[data-reveal]:not(.is-in) .when::before { transform: none; }
+  .fig .orbiter { animation: none; }
+  .links a:hover, .contact-links a:hover { animation: none; }
 }

@@ -62,108 +62,41 @@
   applyTheme(root.getAttribute("data-theme") || "light", false);
 
   /* ------------------------------------------------------------------
-   * Hero: interactive solar-system model
+   * Hero: solar-system simulation
    * Circular orbits, real periods, starting from today's mean longitudes.
    * ------------------------------------------------------------------ */
   const PLANETS = [
-    { name: "Mercury", a: 0.387, P: 87.969, R: 2440, L0: 252.25, color: "#7F7F7F",
-      fact: "A year here lasts just 88 Earth days." },
-    { name: "Venus", a: 0.723, P: 224.701, R: 6052, L0: 181.98, color: "#E377C2",
-      fact: "The hottest planet, about 465 °C at the surface, under a thick carbon-dioxide atmosphere." },
-    { name: "Earth", a: 1.0, P: 365.256, R: 6371, L0: 100.46, color: "#1F77B4",
-      fact: "The yardstick for the rest: one astronomical unit, one year." },
-    { name: "Mars", a: 1.524, P: 686.98, R: 3390, L0: 355.45, color: "#D62728",
-      fact: "Home to Olympus Mons, the tallest volcano in the solar system." },
-    { name: "Jupiter", a: 5.203, P: 4332.59, R: 69911, L0: 34.40, color: "#8C564B",
-      fact: "More than twice as massive as all the other planets combined." },
-    { name: "Saturn", a: 9.537, P: 10759.22, R: 58232, L0: 49.94, color: "#BCBD22", ring: true,
-      fact: "Its rings are made mostly of chunks of water ice." },
-    { name: "Uranus", a: 19.19, P: 30688.5, R: 25362, L0: 313.23, color: "#17BECF",
-      fact: "It spins on its side, tilted about 98° to its orbit." },
-    { name: "Neptune", a: 30.07, P: 60195, R: 24622, L0: 304.88, color: "#9467BD",
-      fact: "Its winds reach about 2,000 km/h, the fastest measured on any planet." },
+    { a: 0.387, P: 87.969,   R: 2440,  L0: 252.25, color: "#7F7F7F" }, // Mercury
+    { a: 0.723, P: 224.701,  R: 6052,  L0: 181.98, color: "#E377C2" }, // Venus
+    { a: 1.0,   P: 365.256,  R: 6371,  L0: 100.46, color: "#1F77B4" }, // Earth
+    { a: 1.524, P: 686.98,   R: 3390,  L0: 355.45, color: "#D62728" }, // Mars
+    { a: 5.203, P: 4332.59,  R: 69911, L0: 34.40,  color: "#8C564B" }, // Jupiter
+    { a: 9.537, P: 10759.22, R: 58232, L0: 49.94,  color: "#BCBD22", ring: true }, // Saturn
+    { a: 19.19, P: 30688.5,  R: 25362, L0: 313.23, color: "#17BECF" }, // Uranus
+    { a: 30.07, P: 60195,    R: 24622, L0: 304.88, color: "#9467BD" }, // Neptune
   ];
-  const SPEEDS = [1, 3, 7, 15, 30, 60, 120, 240, 480]; // simulated days per real second
+  const DAYS_PER_SECOND = 30;
   const J2000 = Date.UTC(2000, 0, 1, 12);
   const DAY = 86400000;
-  const daysSinceJ2000 = () => (Date.now() - J2000) / DAY;
 
   const canvas = document.getElementById("orrery");
   if (canvas) {
     const ctx = canvas.getContext("2d");
-    const fig = canvas.closest(".orrery");
-    const card = fig.querySelector(".orr-card");
-    const legend = fig.querySelector(".orr-legend");
-    const playBtn = fig.querySelector(".orr-play");
-    const todayBtn = fig.querySelector(".orr-today");
-    const speedInput = fig.querySelector(".orr-speed input");
-    const rateOut = fig.querySelector(".orr-rate");
-    const dateOut = fig.querySelector(".orr-date");
-
     const state = {
-      days: daysSinceJ2000(),
-      speed: 4,
-      playing: !reduceMotion.matches,
+      days: (Date.now() - J2000) / DAY,
       yaw: 0,
       tilt: 0.42,          // vertical squash of the orbital plane: 1 = seen from straight above
-      selected: 2,
-      hover: -1,
     };
 
     let W = 0, H = 0, dpr = 1, visible = true;
-    let raf = 0, lastT = 0;
-    let drawn = [];        // screen positions from the last frame, for hit-testing
-    let stars = [];
+    let raf = 0, lastT = 0, tiltChosen = false;
 
     const starRng = rng(7);
-    stars = Array.from({ length: 170 }, () => ({
+    const stars = Array.from({ length: 170 }, () => ({
       x: starRng(), y: starRng(), r: starRng() < 0.85 ? 0.7 : 1.3, a: 0.25 + starRng() * 0.75,
     }));
 
-    // Legend buttons
-    const keys = PLANETS.map((p, i) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "orr-key";
-      b.setAttribute("aria-pressed", "false");
-      const sw = document.createElement("span");
-      sw.className = "sw";
-      sw.style.background = p.color;
-      b.append(sw, p.name);
-      b.addEventListener("click", () => select(i));
-      legend.appendChild(b);
-      return b;
-    });
-
-    const fmt = new Intl.NumberFormat("en-US");
-    const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-
-    function select(i) {
-      state.selected = i;
-      const p = PLANETS[i];
-      keys.forEach((k, j) => k.setAttribute("aria-pressed", String(j === i)));
-      card.querySelector(".orr-name").textContent = p.name;
-      card.style.setProperty("--swatch", p.color);
-      card.querySelector('[data-k="dist"]').textContent = `${p.a.toFixed(2)} AU`;
-      card.querySelector('[data-k="period"]').textContent =
-        p.P < 1000 ? `${Math.round(p.P)} days` : `${(p.P / 365.256).toFixed(1)} years`;
-      card.querySelector('[data-k="radius"]').textContent = `${fmt.format(p.R)} km`;
-      card.querySelector(".orr-fact").textContent = p.fact;
-      requestDraw();
-    }
-
-    function setSpeed(idx) {
-      state.speed = idx;
-      const n = SPEEDS[idx];
-      rateOut.textContent = `${n} ${n === 1 ? "day" : "days"} per second`;
-    }
-
-    function setPlaying(on) {
-      state.playing = on;
-      playBtn.textContent = on ? "Pause" : "Play";
-      lastT = 0;
-      requestDraw();
-    }
+    const animating = () => !reduceMotion.matches && visible && !document.hidden;
 
     function layout() {
       const rect = canvas.getBoundingClientRect();
@@ -178,7 +111,6 @@
         tiltChosen = true;
       }
     }
-    let tiltChosen = false;
 
     function geometry() {
       const pad = 18;
@@ -197,7 +129,6 @@
       ctx.clearRect(0, 0, W, H);
       const g = geometry();
 
-      // Stars
       ctx.fillStyle = C.ink;
       const starAlpha = C.dark ? 0.75 : 0.22;
       for (const s of stars) {
@@ -206,57 +137,35 @@
         ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.globalAlpha = 1;
 
-      // Orbits
-      PLANETS.forEach((p, i) => {
+      ctx.globalAlpha = C.dark ? 0.22 : 0.2;
+      ctx.strokeStyle = C.ink;
+      ctx.lineWidth = 1;
+      for (const p of PLANETS) {
         const r = orbitR(p, g);
-        const sel = i === state.selected;
         ctx.beginPath();
         ctx.ellipse(g.cx, g.cy, r, r * g.k, 0, 0, Math.PI * 2);
-        ctx.strokeStyle = sel ? p.color : C.ink;
-        ctx.globalAlpha = sel ? 0.95 : (C.dark ? 0.22 : 0.2);
-        ctx.lineWidth = sel ? 1.75 : 1;
         ctx.stroke();
-      });
+      }
       ctx.globalAlpha = 1;
 
-      // Planet positions
-      drawn = PLANETS.map((p, i) => {
+      const bodies = PLANETS.map((p) => {
         const theta = ((p.L0 + (360 * state.days) / p.P) * Math.PI) / 180 + state.yaw;
         const r = orbitR(p, g);
         const depth = Math.sin(theta);            // > 0: far side of the Sun
         const persp = 1 - 0.12 * depth * Math.sqrt(1 - g.k * g.k);
         return {
-          i, p,
+          p,
           x: g.cx + r * Math.cos(theta),
           y: g.cy - r * Math.sin(theta) * g.k,
           r: planetR(p, g) * persp,
           depth,
         };
-      });
+      }).sort((a, b) => b.depth - a.depth);
 
-      const far = drawn.filter((d) => d.depth > 0).sort((a, b) => b.depth - a.depth);
-      const near = drawn.filter((d) => d.depth <= 0).sort((a, b) => b.depth - a.depth);
-
-      far.forEach(drawPlanet);
+      bodies.filter((b) => b.depth > 0).forEach(drawPlanet);
       drawSun(g);
-      near.forEach(drawPlanet);
-
-      // Labels for the selected and hovered planets
-      const labelled = new Set([state.selected, state.hover]);
-      ctx.font = `600 13px "Bricolage Grotesque", system-ui, sans-serif`;
-      ctx.textBaseline = "middle";
-      ctx.lineJoin = "round";
-      drawn.forEach((d) => {
-        if (!labelled.has(d.i)) return;
-        const tx = d.x + d.r + 7, ty = d.y - d.r - 3;
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = C.paper;
-        ctx.strokeText(d.p.name, tx, ty);
-        ctx.fillStyle = C.ink;
-        ctx.fillText(d.p.name, tx, ty);
-      });
+      bodies.filter((b) => b.depth <= 0).forEach(drawPlanet);
     }
 
     function drawSun(g) {
@@ -273,14 +182,8 @@
       ctx.fill();
     }
 
-    function drawPlanet(d) {
-      const { x, y, r, p } = d;
-      const g = state.tilt;
-
-      if (p.ring) {
-        // Back half of the ring
-        ringArc(x, y, r, g, Math.PI, Math.PI * 2);
-      }
+    function drawPlanet({ x, y, r, p }) {
+      if (p.ring) ringArc(x, y, r, Math.PI, Math.PI * 2);   // back half of the ring
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fillStyle = p.color;
@@ -288,20 +191,12 @@
       ctx.lineWidth = 1.5;
       ctx.strokeStyle = C.paper;
       ctx.stroke();
-      if (p.ring) ringArc(x, y, r, g, 0, Math.PI);
-
-      if (d.i === state.selected || d.i === state.hover) {
-        ctx.beginPath();
-        ctx.arc(x, y, r + 5, 0, Math.PI * 2);
-        ctx.lineWidth = 1.5;
-        ctx.strokeStyle = d.i === state.selected ? p.color : C.ink2;
-        ctx.stroke();
-      }
+      if (p.ring) ringArc(x, y, r, 0, Math.PI);             // front half
     }
 
-    function ringArc(x, y, r, k, a0, a1) {
+    function ringArc(x, y, r, a0, a1) {
       ctx.beginPath();
-      ctx.ellipse(x, y, r * 2.1, r * 2.1 * (0.22 + 0.55 * k), 0, a0, a1);
+      ctx.ellipse(x, y, r * 2.1, r * 2.1 * (0.22 + 0.55 * state.tilt), 0, a0, a1);
       ctx.lineWidth = Math.max(1.5, r * 0.32);
       ctx.strokeStyle = C.ink;
       ctx.globalAlpha = 0.45;
@@ -309,103 +204,45 @@
       ctx.globalAlpha = 1;
     }
 
-    function updateDate() {
-      dateOut.textContent = dateFmt.format(new Date(J2000 + state.days * DAY));
-    }
-
     function frame(now) {
       raf = 0;
-      if (state.playing && visible && !document.hidden) {
-        if (lastT) state.days += SPEEDS[state.speed] * Math.min(0.05, (now - lastT) / 1000);
+      if (animating()) {
+        if (lastT) state.days += DAYS_PER_SECOND * Math.min(0.05, (now - lastT) / 1000);
         lastT = now;
       } else {
         lastT = 0;
       }
       draw();
-      updateDate();
-      if (state.playing && visible && !document.hidden) requestDraw();
+      if (animating()) requestDraw();
     }
     function requestDraw() { if (!raf) raf = requestAnimationFrame(frame); }
 
-    function hit(x, y) {
-      let best = -1, bestD = Infinity;
-      for (const d of drawn) {
-        const dist = Math.hypot(d.x - x, d.y - y);
-        if (dist < Math.max(d.r + 7, 13) && dist < bestD) { best = d.i; bestD = dist; }
-      }
-      return best;
-    }
-
-    // Pointer: drag to turn (x) and tilt (y); click a planet to select it.
+    // Drag to turn (x) and tilt (y).
     let drag = null;
-    const local = (e) => {
-      const rect = canvas.getBoundingClientRect();
-      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
-    };
     canvas.addEventListener("pointerdown", (e) => {
-      const pt = local(e);
-      drag = { x: pt.x, y: pt.y, yaw: state.yaw, tilt: state.tilt, moved: false, id: e.pointerId };
+      drag = { x: e.clientX, y: e.clientY, yaw: state.yaw, tilt: state.tilt };
       canvas.setPointerCapture(e.pointerId);
+      canvas.classList.add("is-dragging");
     });
     canvas.addEventListener("pointermove", (e) => {
-      const pt = local(e);
-      if (drag) {
-        const dx = pt.x - drag.x, dy = pt.y - drag.y;
-        if (!drag.moved && Math.hypot(dx, dy) > 4) {
-          drag.moved = true;
-          canvas.classList.add("is-dragging");
-        }
-        if (drag.moved) {
-          state.yaw = drag.yaw + dx * 0.008;
-          state.tilt = clamp(drag.tilt + dy * 0.004, 0.12, 1);
-          requestDraw();
-        }
-        return;
-      }
-      const h = hit(pt.x, pt.y);
-      if (h !== state.hover) {
-        state.hover = h;
-        canvas.classList.toggle("is-over-planet", h >= 0);
-        requestDraw();
-      }
-    });
-    const endDrag = (e, cancelled) => {
       if (!drag) return;
-      if (!drag.moved && !cancelled) {
-        const pt = local(e);
-        const h = hit(pt.x, pt.y);
-        if (h >= 0) select(h);
-      }
-      drag = null;
-      canvas.classList.remove("is-dragging");
-    };
-    canvas.addEventListener("pointerup", (e) => endDrag(e, false));
-    canvas.addEventListener("pointercancel", (e) => endDrag(e, true));
-    canvas.addEventListener("pointerleave", () => {
-      if (state.hover !== -1 && !drag) {
-        state.hover = -1;
-        canvas.classList.remove("is-over-planet");
-        requestDraw();
-      }
+      state.yaw = drag.yaw + (e.clientX - drag.x) * 0.008;
+      state.tilt = clamp(drag.tilt + (e.clientY - drag.y) * 0.004, 0.12, 1);
+      requestDraw();
     });
+    const endDrag = () => { drag = null; canvas.classList.remove("is-dragging"); };
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
 
-    // Keyboard on the focused canvas
     canvas.addEventListener("keydown", (e) => {
-      let handled = true;
-      switch (e.key) {
-        case "ArrowLeft": state.yaw -= 0.15; break;
-        case "ArrowRight": state.yaw += 0.15; break;
-        case "ArrowUp": state.tilt = clamp(state.tilt - 0.06, 0.12, 1); break;
-        case "ArrowDown": state.tilt = clamp(state.tilt + 0.06, 0.12, 1); break;
-        case " ": setPlaying(!state.playing); break;
-        default: handled = false;
-      }
-      if (handled) { e.preventDefault(); requestDraw(); }
+      const moves = {
+        ArrowLeft: () => { state.yaw -= 0.15; },
+        ArrowRight: () => { state.yaw += 0.15; },
+        ArrowUp: () => { state.tilt = clamp(state.tilt - 0.06, 0.12, 1); },
+        ArrowDown: () => { state.tilt = clamp(state.tilt + 0.06, 0.12, 1); },
+      };
+      if (moves[e.key]) { e.preventDefault(); moves[e.key](); requestDraw(); }
     });
-
-    playBtn.addEventListener("click", () => setPlaying(!state.playing));
-    todayBtn.addEventListener("click", () => { state.days = daysSinceJ2000(); requestDraw(); });
-    speedInput.addEventListener("input", () => setSpeed(Number(speedInput.value)));
 
     new ResizeObserver(() => { layout(); requestDraw(); }).observe(canvas);
     new IntersectionObserver(([entry]) => {
@@ -413,19 +250,16 @@
       if (visible) { lastT = 0; requestDraw(); }
     }).observe(canvas);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) { lastT = 0; requestDraw(); } });
-    reduceMotion.addEventListener?.("change", () => setPlaying(!reduceMotion.matches));
+    reduceMotion.addEventListener?.("change", requestDraw);
     themeListeners.push(requestDraw);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(requestDraw);
 
-    setSpeed(state.speed);
-    setPlaying(state.playing);
-    select(state.selected);
     layout();
     requestDraw();
   }
 
   /* ------------------------------------------------------------------
    * Project figures (static SVG, redrawn when the theme changes)
+   * Elements with .draw trace themselves in; .pop scales in. --d staggers.
    * ------------------------------------------------------------------ */
   const NS = "http://www.w3.org/2000/svg";
   function el(name, attrs, parent) {
@@ -440,37 +274,45 @@
     for (let y = step; y < 180; y += step) el("line", { x1: 0, y1: y, x2: 320, y2: y }, g);
   }
   const FONT = `"Bricolage Grotesque", system-ui, sans-serif`;
+  const delay = (ms) => `--d: ${Math.round(ms)}ms`;
 
   const figures = {
+    // Four agents light up in pipeline order, arrows drawing between them.
     aria(svg) {
       gridlines(svg, 40);
       const names = ["Scout", "Profiler", "Engage", "Onboard"];
-      const xs = [44, 121, 199, 276], y = 82;
-      const arrows = el("g", { stroke: C.ink, "stroke-width": 1.5, fill: "none" }, svg);
+      const xs = [44, 121, 199, 276], y = 82, step = 260;
       for (let i = 0; i < 3; i++) {
         const x1 = xs[i] + 20, x2 = xs[i + 1] - 22;
-        el("line", { x1, y1: y, x2, y2: y }, arrows);
-        el("path", { d: `M${x2 - 6} ${y - 5} L${x2} ${y} L${x2 - 6} ${y + 5}` }, arrows);
+        el("path", {
+          d: `M${x1} ${y} L${x2} ${y} M${x2 - 6} ${y - 5} L${x2} ${y} L${x2 - 6} ${y + 5}`,
+          fill: "none", stroke: C.ink, "stroke-width": 1.5,
+          pathLength: 1, class: "draw", style: delay(i * step + 160),
+        }, svg);
       }
       xs.forEach((x, i) => {
         el("circle", {
           cx: x, cy: y, r: 17,
           fill: i === 3 ? C.orange : C.blue,
           stroke: C.grid, "stroke-width": 3,
+          class: "pop", style: delay(i * step),
         }, svg);
         const t = el("text", {
           x, y: y + 40, "text-anchor": "middle",
           "font-family": FONT, "font-size": 13, "font-weight": 600, fill: C.ink,
+          class: "pop", style: delay(i * step + 80),
         }, svg);
         t.textContent = names[i];
       });
       const cap = el("text", {
         x: 160, y: 158, "text-anchor": "middle",
         "font-family": FONT, "font-size": 11.5, fill: C.ink2,
+        class: "pop", style: delay(4 * step),
       }, svg);
       cap.textContent = "life event to open account";
     },
 
+    // Observations arrive left to right, then the transit model traces through them.
     exo(svg) {
       gridlines(svg, 40);
       const r = rng(42);
@@ -483,34 +325,45 @@
       const dots = el("g", { fill: C.blue, "fill-opacity": 0.6 }, svg);
       for (let i = 0; i < 150; i++) {
         const x = 12 + r() * 296;
-        el("circle", { cx: x.toFixed(1), cy: (yAt(x) + gauss(r) * 6).toFixed(1), r: 1.8 }, dots);
+        el("circle", {
+          cx: x.toFixed(1), cy: (yAt(x) + gauss(r) * 6).toFixed(1), r: 1.8,
+          class: "pop", style: delay((x / 320) * 700),
+        }, dots);
       }
       let d = "";
       for (let x = 8; x <= 312; x += 2) d += (x === 8 ? "M" : "L") + x + " " + yAt(x).toFixed(1);
-      el("path", { d, fill: "none", stroke: C.orange, "stroke-width": 2.25, "stroke-linejoin": "round" }, svg);
+      el("path", {
+        d, fill: "none", stroke: C.orange, "stroke-width": 2.25, "stroke-linejoin": "round",
+        pathLength: 1, class: "draw", style: delay(650),
+      }, svg);
     },
 
+    // Orbits trace outward from the Sun; planets orbit while the project is hovered.
     solar(svg) {
       gridlines(svg, 40, 0.55);
       const cx = 160, cy = 90;
       const orbits = [
-        { r: 22, a: 40, s: 3.2 },
-        { r: 36, a: 200, s: 4 },
-        { r: 52, a: 310, s: 4.6 },
-        { r: 70, a: 130, s: 3.8 },
-        { r: 112, a: 248, s: 7.5 },
-        { r: 150, a: 18, s: 6.2 },
+        { r: 22, a: 40, s: 3.2, dur: 6 },
+        { r: 36, a: 200, s: 4, dur: 10 },
+        { r: 52, a: 310, s: 4.6, dur: 15 },
+        { r: 70, a: 130, s: 3.8, dur: 24 },
+        { r: 112, a: 248, s: 7.5, dur: 48 },
+        { r: 150, a: 18, s: 6.2, dur: 80 },
       ];
-      const ring = el("g", { fill: "none", stroke: C.ink, "stroke-opacity": 0.22, "stroke-width": 1 }, svg);
-      orbits.forEach((o) => el("circle", { cx, cy, r: o.r }, ring));
-      el("circle", { cx, cy, r: 11, fill: C.orange }, svg);
-      orbits.forEach((o) => {
+      orbits.forEach((o, i) => el("circle", {
+        cx, cy, r: o.r, fill: "none", stroke: C.ink, "stroke-opacity": 0.22, "stroke-width": 1,
+        pathLength: 1, class: "draw", style: delay(120 + i * 110),
+      }, svg));
+      el("circle", { cx, cy, r: 11, fill: C.orange, class: "pop", style: delay(0) }, svg);
+      orbits.forEach((o, i) => {
         const rad = (o.a * Math.PI) / 180;
+        const g = el("g", { class: "orbiter", style: `--dur: ${o.dur}s` }, svg);
         el("circle", {
           cx: (cx + o.r * Math.cos(rad)).toFixed(1),
           cy: (cy + o.r * Math.sin(rad)).toFixed(1),
           r: o.s, fill: C.blue, stroke: C.paper, "stroke-width": 1.5,
-        }, svg);
+          class: "pop", style: delay(500 + i * 110),
+        }, g);
       });
     },
   };
@@ -525,6 +378,101 @@
   }
   renderFigures();
   themeListeners.push(renderFigures);
+
+  /* ------------------------------------------------------------------
+   * Scroll animations
+   * ------------------------------------------------------------------ */
+  const canAnimate = !reduceMotion.matches && "IntersectionObserver" in window;
+
+  // Count a stat up from zero, keeping its units and decimal places.
+  function countUp(dd) {
+    const final = dd.dataset.final;
+    const parts = final.split(/(\d+(?:\.\d+)?)/);
+    const t0 = performance.now(), dur = 1200;
+    function step(now) {
+      const t = Math.min(1, (now - t0) / dur);
+      const e = 1 - Math.pow(1 - t, 3);
+      dd.textContent = parts.map((p, i) => {
+        if (i % 2 === 0) return p;
+        const decimals = (p.split(".")[1] || "").length;
+        return (parseFloat(p) * e).toFixed(decimals);
+      }).join("");
+      if (t < 1) requestAnimationFrame(step);
+      else dd.textContent = final;
+    }
+    requestAnimationFrame(step);
+  }
+
+  if (!canAnimate) {
+    // Show the finished state of everything that would otherwise animate in.
+    document.querySelectorAll(".fig, .stats").forEach((n) => n.classList.add("is-in"));
+  } else {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const n = entry.target;
+        n.classList.add("is-in");
+        if (n.classList.contains("stats")) n.querySelectorAll("dd[data-final]").forEach(countUp);
+        io.unobserve(n);
+      });
+    }, { rootMargin: "0px 0px -10% 0px", threshold: 0.12 });
+
+    // 1. Section headings: split into letters that sweep from hairline to heavy.
+    document.querySelectorAll("main h2").forEach((h) => {
+      const text = h.textContent.trim();
+      h.setAttribute("aria-label", text);
+      const wrap = document.createElement("span");
+      wrap.setAttribute("aria-hidden", "true");
+      let i = 0;
+      text.split(" ").forEach((word, w) => {
+        if (w > 0) wrap.append(" ");
+        const ws = document.createElement("span");
+        ws.className = "split-word";
+        for (const ch of word) {
+          const s = document.createElement("span");
+          s.className = "split-ch";
+          s.style.setProperty("--i", i++);
+          s.textContent = ch;
+          ws.appendChild(s);
+        }
+        wrap.appendChild(ws);
+      });
+      h.replaceChildren(wrap);
+      h.classList.add("anim-ready");
+      io.observe(h);
+    });
+
+    // 2. Content blocks rise in, staggered among siblings.
+    const blocks = [
+      "main section > p", ".section-intro", ".timeline > .entry", ".paper",
+      ".project", ".more", ".skills > div", ".sub", ".plain > li",
+      ".email", ".contact-links > li", ".foot",
+    ].join(",");
+    const groups = new Map();
+    document.querySelectorAll(blocks).forEach((n) => {
+      const parent = n.parentElement;
+      const idx = groups.get(parent) || 0;
+      groups.set(parent, idx + 1);
+      n.setAttribute("data-reveal", "");
+      n.style.setProperty("--d", `${Math.min(idx, 6) * 90}ms`);
+      io.observe(n);
+    });
+
+    // 3. Stats count up; their dividing rules draw down.
+    document.querySelectorAll(".stats").forEach((dl) => {
+      [...dl.children].forEach((div, i) => div.style.setProperty("--i", i));
+      dl.querySelectorAll("dd").forEach((dd) => {
+        const final = dd.textContent;
+        if (!/\d/.test(final)) return;
+        dd.dataset.final = final;
+        dd.textContent = final.replace(/\d+(?:\.\d+)?/g, (m) => (0).toFixed((m.split(".")[1] || "").length));
+      });
+      io.observe(dl);
+    });
+
+    // 4. Project figures draw themselves.
+    document.querySelectorAll(".fig").forEach((f) => io.observe(f));
+  }
 
   /* ------------------------------------------------------------------
    * Sidebar: mark the section currently in view

@@ -5,7 +5,7 @@ A static, single-page portfolio. There's no build step and no dependencies: plai
 ```
 index.html      page content (edit text here)
 styles.css      design tokens and layout
-main.js         solar-system model, light/dark toggle, project figures, sidebar highlighting
+main.js         solar-system simulation, light/dark toggle, project figures, scroll animations, sidebar highlighting
 assets/         favicon and résumé PDF
 ```
 
@@ -33,4 +33,6 @@ Any static host works. Pick one:
 - **Résumé:** replace `assets/Shankhodeep_Chanda_Resume.pdf` and keep the same file name.
 - **Colours** are the CSS variables at the top of `styles.css`: seaborn's `darkgrid` background with matplotlib's tab:blue and tab:orange. The dark theme overrides them under `:root[data-theme="dark"]`.
 - **Theme:** the first visit follows the visitor's system setting. Choosing light or dark with the toggle in the top-right corner is remembered in `localStorage`.
-- **Solar-system model:** the planet data, colours and facts are in the `PLANETS` array in `main.js`. Orbits are circular, with real periods, starting from each planet's mean position today. Distances are compressed (a^0.42) so all eight planets fit.
+- **Fonts:** Unbounded for section headings, stats and the email link; Newsreader for body text; Bricolage Grotesque for the name, sub-headings and labels.
+- **Animations** live at the end of `styles.css` and in the "Scroll animations" block of `main.js`. They're switched off for visitors who set their system to reduce motion, and content stays visible without JavaScript.
+- **Solar-system simulation:** the planet data and colours are in the `PLANETS` array in `main.js`. Orbits are circular, with real periods, starting from each planet's mean position today. Distances are compressed (a^0.42) so all eight planets fit.
