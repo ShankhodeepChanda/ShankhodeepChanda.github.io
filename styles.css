@@ -36,6 +36,16 @@
 body { transition: background-color .25s ease, color .25s ease; }
 @media (prefers-reduced-motion: reduce) { body { transition: none; } }
 
+/* Background: drifting isobars (drawn by main.js), behind everything */
+.bg-field {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+
 /* Icons inside links and buttons */
 .icon { width: 1.1em; height: 1.1em; fill: currentColor; flex: none; }
 

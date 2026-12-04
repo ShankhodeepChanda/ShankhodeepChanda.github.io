@@ -62,6 +62,171 @@
   applyTheme(root.getAttribute("data-theme") || "light", false);
 
   /* ------------------------------------------------------------------
+   * Background: drifting isobars
+   * A pressure field (Perlin noise plus a wandering low-pressure "storm"
+   * whose surroundings are twisted into a spiral) contoured with marching
+   * squares, like a weather chart. The pointer adds a small high-pressure
+   * bump that the lines bend around.
+   * ------------------------------------------------------------------ */
+  const bg = document.querySelector(".bg-field");
+  if (bg) {
+    const bctx = bg.getContext("2d");
+
+    // Improved Perlin noise (3D), seeded so the field is the same on every visit.
+    const perm = new Uint8Array(512);
+    {
+      const r = rng(2026), p = Array.from({ length: 256 }, (_, i) => i);
+      for (let i = 255; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
+      for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
+    }
+    const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+    const lerp = (a, b, t) => a + t * (b - a);
+    function grad(h, x, y, z) {
+      h &= 15;
+      const u = h < 8 ? x : y;
+      const v = h < 4 ? y : (h === 12 || h === 14 ? x : z);
+      return ((h & 1) ? -u : u) + ((h & 2) ? -v : v);
+    }
+    function noise(x, y, z) {
+      const X = Math.floor(x) & 255, Y = Math.floor(y) & 255, Z = Math.floor(z) & 255;
+      x -= Math.floor(x); y -= Math.floor(y); z -= Math.floor(z);
+      const u = fade(x), v = fade(y), w = fade(z);
+      const A = perm[X] + Y, AA = perm[A] + Z, AB = perm[A + 1] + Z;
+      const B = perm[X + 1] + Y, BA = perm[B] + Z, BB = perm[B + 1] + Z;
+      return lerp(
+        lerp(lerp(grad(perm[AA], x, y, z), grad(perm[BA], x - 1, y, z), u),
+             lerp(grad(perm[AB], x, y - 1, z), grad(perm[BB], x - 1, y - 1, z), u), v),
+        lerp(lerp(grad(perm[AA + 1], x, y, z - 1), grad(perm[BA + 1], x - 1, y, z - 1), u),
+             lerp(grad(perm[AB + 1], x, y - 1, z - 1), grad(perm[BB + 1], x - 1, y - 1, z - 1), u), v),
+        w);
+    }
+
+    const LEVELS = [];
+    for (let l = -0.9; l <= 0.91; l += 0.12) LEVELS.push(+l.toFixed(2));
+
+    let BW = 0, BH = 0, bdpr = 1, cell = 24, cols = 0, rows = 0, field = new Float32Array(0);
+    let bgRaf = 0, bgLast = 0, bgTime = 0;
+    const pointer = { x: -9999, y: -9999, k: 0, target: 0 };
+
+    function bgLayout() {
+      bdpr = Math.min(window.devicePixelRatio || 1, 2);
+      BW = window.innerWidth; BH = window.innerHeight;
+      bg.width = Math.round(BW * bdpr);
+      bg.height = Math.round(BH * bdpr);
+      bctx.setTransform(bdpr, 0, 0, bdpr, 0, 0);
+      cell = BW < 700 ? 20 : 16;   // finer grid = smoother isobars
+      cols = Math.ceil(BW / cell) + 1;
+      rows = Math.ceil(BH / cell) + 1;
+      field = new Float32Array(cols * rows);
+    }
+
+    function sample(t) {
+      const sc = 1 / 300;
+      // The storm drifts on a slow Lissajous path across the viewport.
+      const sx = BW * (0.5 + 0.34 * Math.sin(t * 0.021)), sy = BH * (0.5 + 0.3 * Math.sin(t * 0.017 + 1.3));
+      const R = Math.max(BW, BH) * 0.16;
+      const twist = 2.6 + 0.4 * Math.sin(t * 0.05);
+      for (let j = 0; j < rows; j++) {
+        const y = j * cell;
+        for (let i = 0; i < cols; i++) {
+          const x = i * cell;
+          const dx = x - sx, dy = y - sy;
+          const r2 = dx * dx + dy * dy, r = Math.sqrt(r2);
+          // Twist the noise around the storm's eye to draw spiral bands.
+          const a = twist * Math.exp(-r / (R * 1.6));
+          const ca = Math.cos(a), sa = Math.sin(a);
+          const rx = sx + dx * ca - dy * sa, ry = sy + dx * sa + dy * ca;
+          let f = noise(rx * sc, ry * sc, t * 0.035) * 1.25;
+          f -= 1.05 * Math.exp(-r2 / (2 * R * R));
+          if (pointer.k > 0.001) {
+            const px = x - pointer.x, py = y - pointer.y;
+            f += 0.55 * pointer.k * Math.exp(-(px * px + py * py) / (2 * 120 * 120));
+          }
+          field[j * cols + i] = f;
+        }
+      }
+    }
+
+    // Marching squares: one path per level, linear interpolation along cell edges.
+    function contour(level, path) {
+      for (let j = 0; j < rows - 1; j++) {
+        for (let i = 0; i < cols - 1; i++) {
+          const a = field[j * cols + i], b = field[j * cols + i + 1];
+          const c = field[(j + 1) * cols + i + 1], d = field[(j + 1) * cols + i];
+          const idx = (a > level ? 8 : 0) | (b > level ? 4 : 0) | (c > level ? 2 : 0) | (d > level ? 1 : 0);
+          if (idx === 0 || idx === 15) continue;
+          const x = i * cell, y = j * cell;
+          const top = () => [x + cell * (level - a) / (b - a), y];
+          const right = () => [x + cell, y + cell * (level - b) / (c - b)];
+          const bottom = () => [x + cell * (level - d) / (c - d), y + cell];
+          const left = () => [x, y + cell * (level - a) / (d - a)];
+          const seg = (p, q) => { path.moveTo(p[0], p[1]); path.lineTo(q[0], q[1]); };
+          switch (idx) {
+            case 1: case 14: seg(left(), bottom()); break;
+            case 2: case 13: seg(bottom(), right()); break;
+            case 3: case 12: seg(left(), right()); break;
+            case 4: case 11: seg(top(), right()); break;
+            case 6: case 9: seg(top(), bottom()); break;
+            case 7: case 8: seg(left(), top()); break;
+            case 5: seg(left(), top()); seg(bottom(), right()); break;
+            case 10: seg(top(), right()); seg(left(), bottom()); break;
+          }
+        }
+      }
+    }
+
+    function bgDraw() {
+      bctx.clearRect(0, 0, BW, BH);
+      sample(bgTime);
+      // Quieter over the hero so the solar system stays the focus.
+      const heroFade = 0.45 + 0.55 * clamp(window.scrollY / (BH * 0.8), 0, 1);
+      const base = (C.dark ? 0.13 : 0.085) * heroFade;
+      bctx.lineWidth = 1;
+      LEVELS.forEach((lv) => {
+        const path = new Path2D();
+        contour(lv, path);
+        const eye = lv <= -0.55;                 // innermost isobars of the storm
+        bctx.strokeStyle = eye ? C.blue : C.ink;
+        bctx.globalAlpha = eye ? base * 2.2 : base;
+        bctx.stroke(path);
+      });
+      bctx.globalAlpha = 1;
+    }
+
+    const bgAnimating = () => !reduceMotion.matches && !document.hidden;
+    function bgFrame(now) {
+      bgRaf = 0;
+      if (bgAnimating()) {
+        const dt = bgLast ? Math.min(0.1, (now - bgLast) / 1000) : 0;
+        if (bgLast && now - bgLast < 32) { bgRaf = requestAnimationFrame(bgFrame); return; } // ~30 fps is plenty
+        bgLast = now;
+        bgTime += dt;
+        pointer.k += (pointer.target - pointer.k) * Math.min(1, dt * 3);
+      } else {
+        bgLast = 0;
+      }
+      bgDraw();
+      if (bgAnimating()) bgRaf = requestAnimationFrame(bgFrame);
+    }
+    const bgRequest = () => { if (!bgRaf) bgRaf = requestAnimationFrame(bgFrame); };
+
+    window.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      pointer.x = e.clientX; pointer.y = e.clientY; pointer.target = 1;
+    }, { passive: true });
+    document.addEventListener("pointerleave", () => { pointer.target = 0; });
+    window.addEventListener("resize", () => { bgLayout(); bgDraw(); bgRequest(); });
+    window.addEventListener("scroll", () => { if (!bgAnimating()) bgRequest(); }, { passive: true });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) { bgLast = 0; bgRequest(); } });
+    reduceMotion.addEventListener?.("change", bgRequest);
+    themeListeners.push(bgRequest);
+
+    bgTime = (Date.now() / 1000) % 10000;   // start somewhere different each visit
+    bgLayout();
+    bgRequest();
+  }
+
+  /* ------------------------------------------------------------------
    * Hero: solar-system simulation
    * Circular orbits, real periods, starting from today's mean longitudes.
    * ------------------------------------------------------------------ */
@@ -244,7 +409,8 @@
       if (moves[e.key]) { e.preventDefault(); moves[e.key](); requestDraw(); }
     });
 
-    new ResizeObserver(() => { layout(); requestDraw(); }).observe(canvas);
+    // Resizing a canvas clears it, so redraw in the same tick to avoid a blank frame.
+    new ResizeObserver(() => { layout(); draw(); }).observe(canvas);
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       if (visible) { lastT = 0; requestDraw(); }
