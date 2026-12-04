@@ -93,6 +93,7 @@
         return {
           x: r() * BW, y: r() * BH, z,
           size: 0.45 + z * (0.6 + r() * 0.7),
+          bright: r() < 0.035,                                  // drawn as a small sparkle
           phase: r() * Math.PI * 2,
           speed: 0.6 + r() * 1.6,
           tint: tint < 0.08 ? "blue" : tint < 0.12 ? "orange" : "ink",
@@ -106,8 +107,13 @@
       bctx.clearRect(0, 0, BW, BH);
       const still = reduceMotion.matches;
       const scroll = still ? 0 : window.scrollY;
-      const alphaMax = C.dark ? 0.85 : 0.32;
-      const colour = { ink: C.ink, blue: C.blue, orange: C.orange };
+      // Light mode is a printed star atlas: sepia ink, wider range of star sizes.
+      const light = !C.dark;
+      const alphaMax = light ? 0.5 : 0.85;
+      const sizeK = light ? 1.25 : 1;
+      const colour = light
+        ? { ink: "#5B4A36", blue: "#3D6E93", orange: "#B8652A" }
+        : { ink: C.ink, blue: C.blue, orange: C.orange };
 
       // Screen positions for this frame
       const pts = stars.map((s) => ({
@@ -122,31 +128,46 @@
           const dx = p.x - pointer.x, dy = p.y - pointer.y;
           return dx * dx + dy * dy < 200 * 200 && p.s.z > 0.3;
         });
-        bctx.lineWidth = 0.8;
-        bctx.strokeStyle = C.dark ? C.ink : C.blue;
+        bctx.lineWidth = light ? 1.1 : 0.8;
+        bctx.strokeStyle = light ? "#5B4A36" : C.ink;
+        bctx.setLineDash(light ? [3, 4] : []);   // atlas-style dashed figure lines
         for (let a = 0; a < near.length; a++) {
           for (let b = a + 1; b < near.length; b++) {
             const p = near[a], q = near[b];
             const d = Math.hypot(p.x - q.x, p.y - q.y);
             if (d > 130) continue;
             const fromPointer = Math.hypot((p.x + q.x) / 2 - pointer.x, (p.y + q.y) / 2 - pointer.y);
-            bctx.globalAlpha = pointer.k * (1 - d / 130) * Math.max(0, 1 - fromPointer / 200) * (C.dark ? 0.6 : 0.5);
+            bctx.globalAlpha = pointer.k * (1 - d / 130) * Math.max(0, 1 - fromPointer / 200) * (light ? 0.95 : 0.6);
             bctx.beginPath();
             bctx.moveTo(p.x, p.y);
             bctx.lineTo(q.x, q.y);
             bctx.stroke();
           }
         }
+        bctx.setLineDash([]);
       }
 
       // Stars
       pts.forEach(({ s, x, y }) => {
         const twinkle = still ? 1 : 0.72 + 0.28 * Math.sin(bgTime * s.speed + s.phase);
-        bctx.globalAlpha = alphaMax * (0.35 + 0.65 * s.z) * twinkle;
+        const a = alphaMax * (0.35 + 0.65 * s.z) * twinkle;
+        const rr = s.size * sizeK;
+        bctx.globalAlpha = a;
         bctx.fillStyle = colour[s.tint];
         bctx.beginPath();
-        bctx.arc(x, y, s.size, 0, Math.PI * 2);
+        bctx.arc(x, y, rr, 0, Math.PI * 2);
         bctx.fill();
+        if (s.bright) {
+          // Four-point sparkle for the brightest stars
+          const len = rr * (light ? 4.2 : 3.6);
+          bctx.strokeStyle = colour[s.tint];
+          bctx.lineWidth = 0.7;
+          bctx.globalAlpha = a * 0.8;
+          bctx.beginPath();
+          bctx.moveTo(x - len, y); bctx.lineTo(x + len, y);
+          bctx.moveTo(x, y - len); bctx.lineTo(x, y + len);
+          bctx.stroke();
+        }
       });
 
       // Shooting stars: a bright head with a fading tail
@@ -157,8 +178,8 @@
         const n = Math.hypot(sh.vx, sh.vy);
         const tx = hx - (sh.vx / n) * len, ty = hy - (sh.vy / n) * len;
         const g = bctx.createLinearGradient(hx, hy, tx, ty);
-        const headAlpha = (C.dark ? 0.9 : 0.5) * Math.sin(Math.PI * Math.min(1, life));
-        g.addColorStop(0, C.dark ? `rgba(232,233,239,${headAlpha})` : `rgba(38,38,38,${headAlpha})`);
+        const headAlpha = (C.dark ? 0.9 : 0.6) * Math.sin(Math.PI * Math.min(1, life));
+        g.addColorStop(0, C.dark ? `rgba(232,233,239,${headAlpha})` : `rgba(91,74,54,${headAlpha})`);
         g.addColorStop(1, "rgba(0,0,0,0)");
         bctx.globalAlpha = 1;
         bctx.strokeStyle = g;

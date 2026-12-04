@@ -1,13 +1,15 @@
-/* Palette: seaborn "darkgrid" axes + matplotlib tab10 */
+/* Light: warm paper, like a printed star atlas. Accents are matplotlib's tab10. */
 :root {
-  --paper: #EAEAF2;      /* seaborn axes facecolor */
-  --grid: #FFFFFF;       /* seaborn gridlines */
-  --ink: #262626;        /* seaborn text (.15 grey) */
-  --ink-2: #545A66;      /* secondary text, 5.8:1 on paper */
+  --paper: #F4EFE4;      /* warm paper */
+  --grid: #DED4C1;       /* hairline rules on paper */
+  --ink: #2A2621;        /* warm near-black, 13:1 on paper */
+  --ink-2: #675E51;      /* warm grey, 5.6:1 on paper */
   --blue: #1F77B4;       /* tab:blue, marks only */
-  --blue-text: #165E91;  /* tab:blue darkened for text, 5.5:1 */
+  --blue-text: #165E91;  /* tab:blue darkened for text, 6:1 */
   --orange: #FF7F0E;     /* tab:orange, marks only */
-  --red: #C8102E;        /* email hover, 5.3:1 on paper */
+  --red: #B3122B;        /* email hover, 6:1 on paper */
+  /* Faint paper grain (SVG turbulence, warm brown, very low alpha) */
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .36  0 0 0 0 .29  0 0 0 0 .2  0 0 0 .11 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 
   --display: "Switzer", "Segoe UI", system-ui, sans-serif;   /* UI, labels, sub-headings */
   --body: "Switzer", "Segoe UI", system-ui, sans-serif;      /* reading text */
@@ -15,7 +17,7 @@
 
   --measure: 66ch;
   --gutter: clamp(1.25rem, 4vw, 3rem);
-  --card: rgba(234, 234, 242, .86);
+  --card: rgba(244, 239, 228, .88);
   color-scheme: light;
 }
 
@@ -30,13 +32,14 @@
   --orange: #FF9A3C;
   --red: #FF6B6B;        /* 6:1 on dark paper */
   --card: rgba(27, 31, 42, .86);
+  --grain: none;
   color-scheme: dark;
 }
 
 body { transition: background-color .25s ease, color .25s ease; }
 @media (prefers-reduced-motion: reduce) { body { transition: none; } }
 
-/* Background: drifting isobars (drawn by main.js), behind everything */
+/* Background: star field (drawn by main.js), behind everything */
 .bg-field {
   position: fixed;
   inset: 0;
@@ -79,7 +82,8 @@ html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
 
 body {
   margin: 0;
-  background: var(--paper);
+  background-color: var(--paper);
+  background-image: var(--grain);
   color: var(--ink);
   font-family: var(--body);
   font-size: 1.0625rem;
