@@ -273,7 +273,7 @@
     for (let x = step; x < 320; x += step) el("line", { x1: x, y1: 0, x2: x, y2: 180 }, g);
     for (let y = step; y < 180; y += step) el("line", { x1: 0, y1: y, x2: 320, y2: y }, g);
   }
-  const FONT = `"Geist", system-ui, sans-serif`;
+  const FONT = `"Switzer", system-ui, sans-serif`;
   const delay = (ms) => `--d: ${Math.round(ms)}ms`;
 
   const figures = {

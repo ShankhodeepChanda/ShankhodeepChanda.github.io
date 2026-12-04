@@ -8,9 +8,9 @@
   --blue-text: #165E91;  /* tab:blue darkened for text, 5.5:1 */
   --orange: #FF7F0E;     /* tab:orange, marks only */
 
-  --display: "Geist", "Segoe UI", system-ui, sans-serif;     /* UI, labels, sub-headings */
-  --body: "Geist", "Segoe UI", system-ui, sans-serif;        /* reading text */
-  --heading: "Instrument Serif", Georgia, "Times New Roman", serif;  /* name, headings, figures */
+  --display: "Switzer", "Segoe UI", system-ui, sans-serif;   /* UI, labels, sub-headings */
+  --body: "Switzer", "Segoe UI", system-ui, sans-serif;      /* reading text */
+  --heading: "Zodiak", Georgia, "Times New Roman", serif;    /* name, headings, figures */
 
   --measure: 66ch;
   --gutter: clamp(1.25rem, 4vw, 3rem);
@@ -136,7 +136,7 @@ a:hover { text-decoration-thickness: 2px; }
 
 .hero h1 {
   font-family: var(--heading);
-  font-size: clamp(3.4rem, 10.5vw, 8.5rem);
+  font-size: clamp(2.4rem, 11vw, 6.5rem);
   font-weight: 400;
   letter-spacing: -0.025em;
   line-height: .92;
@@ -146,7 +146,7 @@ a:hover { text-decoration-thickness: 2px; }
 
 .lede {
   font-size: clamp(1.125rem, 1.6vw, 1.3rem);
-  font-weight: 350;
+  font-weight: 400;
   line-height: 1.55;
   color: var(--ink);
   max-width: 44ch;
@@ -162,7 +162,7 @@ a:hover { text-decoration-thickness: 2px; }
     column-gap: clamp(2rem, 5vw, 5rem);
     align-items: end;
   }
-  .hero h1 { grid-row: 1 / span 2; margin-bottom: 0; font-size: clamp(3.4rem, 8.6vw, 8.25rem); }
+  .hero h1 { grid-row: 1 / span 2; margin-bottom: 0; font-size: clamp(3rem, 6.5vw, 6.4rem); }
   .lede { grid-column: 2; }
   .hero-links { grid-column: 2; }
 }
