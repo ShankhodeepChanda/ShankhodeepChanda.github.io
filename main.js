@@ -62,50 +62,21 @@
   applyTheme(root.getAttribute("data-theme") || "light", false);
 
   /* ------------------------------------------------------------------
-   * Background: drifting isobars
-   * A pressure field (Perlin noise plus a wandering low-pressure "storm"
-   * whose surroundings are twisted into a spiral) contoured with marching
-   * squares, like a weather chart. The pointer adds a small high-pressure
-   * bump that the lines bend around.
+   * Background: star field / scatter plot
+   * Points at three depths drift slowly and twinkle, and shift with scroll
+   * at different rates (parallax). In light mode they read as data points
+   * on plot paper; in dark mode as a night sky. Near the mouse, nearby
+   * stars join into constellations, and now and then a shooting star
+   * crosses the page.
    * ------------------------------------------------------------------ */
   const bg = document.querySelector(".bg-field");
   if (bg) {
     const bctx = bg.getContext("2d");
-
-    // Improved Perlin noise (3D), seeded so the field is the same on every visit.
-    const perm = new Uint8Array(512);
-    {
-      const r = rng(2026), p = Array.from({ length: 256 }, (_, i) => i);
-      for (let i = 255; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
-      for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
-    }
-    const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
-    const lerp = (a, b, t) => a + t * (b - a);
-    function grad(h, x, y, z) {
-      h &= 15;
-      const u = h < 8 ? x : y;
-      const v = h < 4 ? y : (h === 12 || h === 14 ? x : z);
-      return ((h & 1) ? -u : u) + ((h & 2) ? -v : v);
-    }
-    function noise(x, y, z) {
-      const X = Math.floor(x) & 255, Y = Math.floor(y) & 255, Z = Math.floor(z) & 255;
-      x -= Math.floor(x); y -= Math.floor(y); z -= Math.floor(z);
-      const u = fade(x), v = fade(y), w = fade(z);
-      const A = perm[X] + Y, AA = perm[A] + Z, AB = perm[A + 1] + Z;
-      const B = perm[X + 1] + Y, BA = perm[B] + Z, BB = perm[B + 1] + Z;
-      return lerp(
-        lerp(lerp(grad(perm[AA], x, y, z), grad(perm[BA], x - 1, y, z), u),
-             lerp(grad(perm[AB], x, y - 1, z), grad(perm[BB], x - 1, y - 1, z), u), v),
-        lerp(lerp(grad(perm[AA + 1], x, y, z - 1), grad(perm[BA + 1], x - 1, y, z - 1), u),
-             lerp(grad(perm[AB + 1], x, y - 1, z - 1), grad(perm[BB + 1], x - 1, y - 1, z - 1), u), v),
-        w);
-    }
-
-    const LEVELS = [];
-    for (let l = -0.9; l <= 0.91; l += 0.12) LEVELS.push(+l.toFixed(2));
-
-    let BW = 0, BH = 0, bdpr = 1, cell = 24, cols = 0, rows = 0, field = new Float32Array(0);
+    let BW = 0, BH = 0, bdpr = 1;
+    let stars = [];
     let bgRaf = 0, bgLast = 0, bgTime = 0;
+    let nextShot = 4 + Math.random() * 6;
+    const shots = [];
     const pointer = { x: -9999, y: -9999, k: 0, target: 0 };
 
     function bgLayout() {
@@ -114,81 +85,89 @@
       bg.width = Math.round(BW * bdpr);
       bg.height = Math.round(BH * bdpr);
       bctx.setTransform(bdpr, 0, 0, bdpr, 0, 0);
-      cell = BW < 700 ? 20 : 16;   // finer grid = smoother isobars
-      cols = Math.ceil(BW / cell) + 1;
-      rows = Math.ceil(BH / cell) + 1;
-      field = new Float32Array(cols * rows);
+      const r = rng(1729);
+      const count = Math.round((BW * BH) / 5200);
+      stars = Array.from({ length: count }, () => {
+        const z = [0.25, 0.55, 1][Math.floor(r() * 3)];       // three depth layers
+        const tint = r();
+        return {
+          x: r() * BW, y: r() * BH, z,
+          size: 0.45 + z * (0.6 + r() * 0.7),
+          phase: r() * Math.PI * 2,
+          speed: 0.6 + r() * 1.6,
+          tint: tint < 0.08 ? "blue" : tint < 0.12 ? "orange" : "ink",
+        };
+      });
     }
 
-    function sample(t) {
-      const sc = 1 / 300;
-      // The storm drifts on a slow Lissajous path across the viewport.
-      const sx = BW * (0.5 + 0.34 * Math.sin(t * 0.021)), sy = BH * (0.5 + 0.3 * Math.sin(t * 0.017 + 1.3));
-      const R = Math.max(BW, BH) * 0.16;
-      const twist = 2.6 + 0.4 * Math.sin(t * 0.05);
-      for (let j = 0; j < rows; j++) {
-        const y = j * cell;
-        for (let i = 0; i < cols; i++) {
-          const x = i * cell;
-          const dx = x - sx, dy = y - sy;
-          const r2 = dx * dx + dy * dy, r = Math.sqrt(r2);
-          // Twist the noise around the storm's eye to draw spiral bands.
-          const a = twist * Math.exp(-r / (R * 1.6));
-          const ca = Math.cos(a), sa = Math.sin(a);
-          const rx = sx + dx * ca - dy * sa, ry = sy + dx * sa + dy * ca;
-          let f = noise(rx * sc, ry * sc, t * 0.035) * 1.25;
-          f -= 1.05 * Math.exp(-r2 / (2 * R * R));
-          if (pointer.k > 0.001) {
-            const px = x - pointer.x, py = y - pointer.y;
-            f += 0.55 * pointer.k * Math.exp(-(px * px + py * py) / (2 * 120 * 120));
-          }
-          field[j * cols + i] = f;
-        }
-      }
-    }
-
-    // Marching squares: one path per level, linear interpolation along cell edges.
-    function contour(level, path) {
-      for (let j = 0; j < rows - 1; j++) {
-        for (let i = 0; i < cols - 1; i++) {
-          const a = field[j * cols + i], b = field[j * cols + i + 1];
-          const c = field[(j + 1) * cols + i + 1], d = field[(j + 1) * cols + i];
-          const idx = (a > level ? 8 : 0) | (b > level ? 4 : 0) | (c > level ? 2 : 0) | (d > level ? 1 : 0);
-          if (idx === 0 || idx === 15) continue;
-          const x = i * cell, y = j * cell;
-          const top = () => [x + cell * (level - a) / (b - a), y];
-          const right = () => [x + cell, y + cell * (level - b) / (c - b)];
-          const bottom = () => [x + cell * (level - d) / (c - d), y + cell];
-          const left = () => [x, y + cell * (level - a) / (d - a)];
-          const seg = (p, q) => { path.moveTo(p[0], p[1]); path.lineTo(q[0], q[1]); };
-          switch (idx) {
-            case 1: case 14: seg(left(), bottom()); break;
-            case 2: case 13: seg(bottom(), right()); break;
-            case 3: case 12: seg(left(), right()); break;
-            case 4: case 11: seg(top(), right()); break;
-            case 6: case 9: seg(top(), bottom()); break;
-            case 7: case 8: seg(left(), top()); break;
-            case 5: seg(left(), top()); seg(bottom(), right()); break;
-            case 10: seg(top(), right()); seg(left(), bottom()); break;
-          }
-        }
-      }
-    }
+    const wrap = (v, m) => ((v % m) + m) % m;
 
     function bgDraw() {
       bctx.clearRect(0, 0, BW, BH);
-      sample(bgTime);
-      // Quieter over the hero so the solar system stays the focus.
-      const heroFade = 0.45 + 0.55 * clamp(window.scrollY / (BH * 0.8), 0, 1);
-      const base = (C.dark ? 0.13 : 0.085) * heroFade;
-      bctx.lineWidth = 1;
-      LEVELS.forEach((lv) => {
-        const path = new Path2D();
-        contour(lv, path);
-        const eye = lv <= -0.55;                 // innermost isobars of the storm
-        bctx.strokeStyle = eye ? C.blue : C.ink;
-        bctx.globalAlpha = eye ? base * 2.2 : base;
-        bctx.stroke(path);
+      const still = reduceMotion.matches;
+      const scroll = still ? 0 : window.scrollY;
+      const alphaMax = C.dark ? 0.85 : 0.32;
+      const colour = { ink: C.ink, blue: C.blue, orange: C.orange };
+
+      // Screen positions for this frame
+      const pts = stars.map((s) => ({
+        s,
+        x: wrap(s.x + (still ? 0 : bgTime * 3.5 * s.z), BW),
+        y: wrap(s.y - scroll * 0.18 * s.z, BH),
+      }));
+
+      // Constellations around the pointer
+      if (pointer.k > 0.01) {
+        const near = pts.filter((p) => {
+          const dx = p.x - pointer.x, dy = p.y - pointer.y;
+          return dx * dx + dy * dy < 200 * 200 && p.s.z > 0.3;
+        });
+        bctx.lineWidth = 0.8;
+        bctx.strokeStyle = C.dark ? C.ink : C.blue;
+        for (let a = 0; a < near.length; a++) {
+          for (let b = a + 1; b < near.length; b++) {
+            const p = near[a], q = near[b];
+            const d = Math.hypot(p.x - q.x, p.y - q.y);
+            if (d > 130) continue;
+            const fromPointer = Math.hypot((p.x + q.x) / 2 - pointer.x, (p.y + q.y) / 2 - pointer.y);
+            bctx.globalAlpha = pointer.k * (1 - d / 130) * Math.max(0, 1 - fromPointer / 200) * (C.dark ? 0.6 : 0.5);
+            bctx.beginPath();
+            bctx.moveTo(p.x, p.y);
+            bctx.lineTo(q.x, q.y);
+            bctx.stroke();
+          }
+        }
+      }
+
+      // Stars
+      pts.forEach(({ s, x, y }) => {
+        const twinkle = still ? 1 : 0.72 + 0.28 * Math.sin(bgTime * s.speed + s.phase);
+        bctx.globalAlpha = alphaMax * (0.35 + 0.65 * s.z) * twinkle;
+        bctx.fillStyle = colour[s.tint];
+        bctx.beginPath();
+        bctx.arc(x, y, s.size, 0, Math.PI * 2);
+        bctx.fill();
+      });
+
+      // Shooting stars: a bright head with a fading tail
+      shots.forEach((sh) => {
+        const life = sh.age / sh.dur;
+        const hx = sh.x + sh.vx * sh.age, hy = sh.y + sh.vy * sh.age;
+        const len = 140 * Math.sin(Math.PI * Math.min(1, life));
+        const n = Math.hypot(sh.vx, sh.vy);
+        const tx = hx - (sh.vx / n) * len, ty = hy - (sh.vy / n) * len;
+        const g = bctx.createLinearGradient(hx, hy, tx, ty);
+        const headAlpha = (C.dark ? 0.9 : 0.5) * Math.sin(Math.PI * Math.min(1, life));
+        g.addColorStop(0, C.dark ? `rgba(232,233,239,${headAlpha})` : `rgba(38,38,38,${headAlpha})`);
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        bctx.globalAlpha = 1;
+        bctx.strokeStyle = g;
+        bctx.lineWidth = 1.4;
+        bctx.lineCap = "round";
+        bctx.beginPath();
+        bctx.moveTo(hx, hy);
+        bctx.lineTo(tx, ty);
+        bctx.stroke();
       });
       bctx.globalAlpha = 1;
     }
@@ -197,11 +176,26 @@
     function bgFrame(now) {
       bgRaf = 0;
       if (bgAnimating()) {
-        const dt = bgLast ? Math.min(0.1, (now - bgLast) / 1000) : 0;
-        if (bgLast && now - bgLast < 32) { bgRaf = requestAnimationFrame(bgFrame); return; } // ~30 fps is plenty
+        const dt = bgLast ? Math.min(0.05, (now - bgLast) / 1000) : 0;
         bgLast = now;
         bgTime += dt;
-        pointer.k += (pointer.target - pointer.k) * Math.min(1, dt * 3);
+        pointer.k += (pointer.target - pointer.k) * Math.min(1, dt * 4);
+
+        nextShot -= dt;
+        if (nextShot <= 0) {
+          nextShot = 7 + Math.random() * 8;
+          const angle = (20 + Math.random() * 25) * Math.PI / 180;   // heading down and to the right
+          const speed = 700 + Math.random() * 300;
+          shots.push({
+            x: Math.random() * BW * 0.7, y: Math.random() * BH * 0.4,
+            vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+            age: 0, dur: 0.9 + Math.random() * 0.4,
+          });
+        }
+        for (let i = shots.length - 1; i >= 0; i--) {
+          shots[i].age += dt;
+          if (shots[i].age > shots[i].dur) shots.splice(i, 1);
+        }
       } else {
         bgLast = 0;
       }
@@ -221,7 +215,6 @@
     reduceMotion.addEventListener?.("change", bgRequest);
     themeListeners.push(bgRequest);
 
-    bgTime = (Date.now() / 1000) % 10000;   // start somewhere different each visit
     bgLayout();
     bgRequest();
   }
