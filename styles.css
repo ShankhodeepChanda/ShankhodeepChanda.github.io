@@ -13,7 +13,51 @@
 
   --measure: 66ch;
   --gutter: clamp(1.25rem, 4vw, 3rem);
+  --card: rgba(234, 234, 242, .86);
+  color-scheme: light;
 }
+
+/* Dark: matplotlib's palette on a deep slate "night sky" */
+:root[data-theme="dark"] {
+  --paper: #1B1F2A;
+  --grid: #2C3242;
+  --ink: #E8E9EF;
+  --ink-2: #A9AFBE;      /* 7:1 on paper */
+  --blue: #5DA5DA;
+  --blue-text: #8EC4EB;  /* 8.7:1 on paper */
+  --orange: #FF9A3C;
+  --card: rgba(27, 31, 42, .86);
+  color-scheme: dark;
+}
+
+body { transition: background-color .25s ease, color .25s ease; }
+@media (prefers-reduced-motion: reduce) { body { transition: none; } }
+
+/* Icons inside links and buttons */
+.icon { width: 1.1em; height: 1.1em; fill: currentColor; flex: none; }
+
+/* Theme toggle */
+.theme-toggle {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 20;
+  width: 2.75rem;
+  height: 2.75rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color .15s, color .15s;
+}
+.theme-toggle:hover { background: var(--ink); color: var(--paper); }
+.theme-toggle .icon { width: 1.25rem; height: 1.25rem; }
+.icon-sun { display: none; }
+:root[data-theme="dark"] .icon-sun { display: block; }
+:root[data-theme="dark"] .icon-moon { display: none; }
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -62,7 +106,9 @@ a:hover { text-decoration-thickness: 2px; }
 
 /* ---------- Buttons ---------- */
 .btn {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
   font-family: var(--display);
   font-weight: 600;
   font-size: 1rem;
@@ -103,7 +149,7 @@ a:hover { text-decoration-thickness: 2px; }
   margin-bottom: 1.75rem;
 }
 
-.hero-links { display: flex; flex-wrap: wrap; gap: .75rem; margin: 0; }
+.hero-links { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0; }
 
 @media (min-width: 1024px) {
   .hero-text {
@@ -117,24 +163,117 @@ a:hover { text-decoration-thickness: 2px; }
   .hero-links { grid-column: 2; }
 }
 
-.lightcurve { margin: clamp(2.5rem, 6vh, 4rem) 0 0; }
+/* Solar-system model */
+.orrery { margin: clamp(2rem, 5vh, 3.5rem) 0 0; }
 
-.lc-frame {
+.orr-stage {
   position: relative;
-  height: clamp(220px, 32vh, 320px);
-  cursor: crosshair;
-  touch-action: pan-y;
+  height: clamp(330px, 58vh, 560px);
 }
-#lc { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#orrery {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: pan-y;
+  border-radius: 4px;
+}
+#orrery.is-dragging { cursor: grabbing; }
+#orrery.is-over-planet { cursor: pointer; }
 
-.lightcurve figcaption,
-.fig-caption {
+.orr-card {
+  position: absolute;
+  left: 0; top: 0;
+  width: 16.5rem;
+  padding: .9rem 1.1rem 1rem;
+  background: var(--card);
+  border: 1px solid var(--grid);
+  border-radius: 4px;
+  pointer-events: none;
+}
+.orr-name {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+  margin: 0 0 .5rem;
+  display: flex; align-items: center; gap: .55rem;
+}
+.orr-name::before {
+  content: "";
+  width: .7rem; height: .7rem;
+  border-radius: 50%;
+  background: var(--swatch, var(--blue));
+}
+.orr-card dl { margin: 0 0 .6rem; }
+.orr-card dl > div {
+  display: flex; justify-content: space-between; gap: 1rem;
+  padding: .2rem 0;
+  border-bottom: 1px solid var(--grid);
+  font-family: var(--display);
+  font-size: .95rem;
+}
+.orr-card dt { color: var(--ink-2); }
+.orr-card dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.orr-fact { font-size: .95rem; line-height: 1.45; margin: 0; }
+
+.orr-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem 2rem;
+  margin-top: .9rem;
+  font-family: var(--display);
+}
+.orr-legend { display: flex; flex-wrap: wrap; gap: .25rem; }
+.orr-key {
+  display: inline-flex; align-items: center; gap: .4rem;
+  font: 500 .92rem/1 var(--display);
+  color: var(--ink-2);
+  background: none;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  padding: .45rem .7rem;
+  cursor: pointer;
+}
+.orr-key:hover { color: var(--ink); border-color: var(--grid); }
+.orr-key[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
+.orr-key .sw { width: .6rem; height: .6rem; border-radius: 50%; }
+
+.orr-time {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: .5rem 1rem;
+  font-size: .95rem;
+}
+.orr-btn {
+  font: 600 .92rem/1 var(--display);
+  color: var(--ink);
+  background: none;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  padding: .5rem .85rem;
+  cursor: pointer;
+}
+.orr-btn:hover { background: var(--ink); color: var(--paper); }
+.orr-speed { display: inline-flex; align-items: center; gap: .5rem; color: var(--ink-2); }
+.orr-speed input { width: 7rem; accent-color: var(--blue); }
+.orr-rate, .orr-date { color: var(--ink-2); font-variant-numeric: tabular-nums; margin: 0; }
+.orr-date { color: var(--ink); font-weight: 600; min-width: 7.5rem; }
+
+.orrery figcaption {
   font-family: var(--body);
   font-style: italic;
   font-size: 1rem;
   color: var(--ink-2);
-  margin-top: .75rem;
+  margin-top: .9rem;
   max-width: 70ch;
+}
+
+@media (max-width: 719px) {
+  .orr-stage { height: auto; }
+  #orrery { position: relative; height: 290px; }
+  .orr-card { position: static; width: auto; margin-top: .75rem; }
 }
 
 /* ---------- Two-column layout ---------- */
@@ -371,7 +510,10 @@ main .entry p,
   list-style: none; padding: 0; margin: 0;
   display: flex; flex-wrap: wrap; gap: .5rem 1.75rem;
 }
-.contact-links a { font-family: var(--display); font-weight: 600; }
+.contact-links a {
+  display: inline-flex; align-items: center; gap: .45rem;
+  font-family: var(--display); font-weight: 600;
+}
 
 .foot {
   padding: 4rem 0 3rem;

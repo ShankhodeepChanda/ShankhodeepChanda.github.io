@@ -5,7 +5,7 @@ A static, single-page portfolio. There's no build step and no dependencies: plai
 ```
 index.html      page content (edit text here)
 styles.css      design tokens and layout
-main.js         hero light curve, project figures, sidebar highlighting
+main.js         solar-system model, light/dark toggle, project figures, sidebar highlighting
 assets/         favicon and résumé PDF
 ```
 
@@ -31,4 +31,6 @@ Any static host works. Pick one:
 
 - **Projects** show the repos pinned on the GitHub profile. To change them, edit the `<article class="project">` blocks in `index.html`. Each one's figure is drawn in `main.js` under `figures` (`aria`, `exo`, `solar`). Add a new key there and set `data-fig` on the SVG.
 - **Résumé:** replace `assets/Shankhodeep_Chanda_Resume.pdf` and keep the same file name.
-- **Colours** are the CSS variables at the top of `styles.css`: seaborn's `darkgrid` background with matplotlib's tab:blue and tab:orange.
+- **Colours** are the CSS variables at the top of `styles.css`: seaborn's `darkgrid` background with matplotlib's tab:blue and tab:orange. The dark theme overrides them under `:root[data-theme="dark"]`.
+- **Theme:** the first visit follows the visitor's system setting. Choosing light or dark with the toggle in the top-right corner is remembered in `localStorage`.
+- **Solar-system model:** the planet data, colours and facts are in the `PLANETS` array in `main.js`. Orbits are circular, with real periods, starting from each planet's mean position today. Distances are compressed (a^0.42) so all eight planets fit.
