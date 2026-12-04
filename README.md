@@ -1,0 +1,34 @@
+# Shankhodeep Chanda, portfolio
+
+A static, single-page portfolio. There's no build step and no dependencies: plain HTML, CSS and JavaScript.
+
+```
+index.html      page content (edit text here)
+styles.css      design tokens and layout
+main.js         hero light curve, project figures, sidebar highlighting
+assets/         favicon and résumé PDF
+```
+
+## Preview locally
+
+Open `index.html` in a browser, or serve the folder:
+
+```
+python -m http.server 8000
+```
+
+Then visit http://localhost:8000.
+
+## Deploy
+
+Any static host works. Pick one:
+
+- **GitHub Pages:** push this folder to a repo named `ShankhodeepChanda.github.io`, then turn on Pages under Settings → Pages (branch `main`, root folder). The site goes live at https://shankhodeepchanda.github.io.
+- **Netlify:** drag the folder onto https://app.netlify.com/drop.
+- **Vercel:** `npx vercel` from this folder and accept the defaults.
+
+## Updating content
+
+- **Projects** show the repos pinned on the GitHub profile. To change them, edit the `<article class="project">` blocks in `index.html`. Each one's figure is drawn in `main.js` under `figures` (`aria`, `exo`, `solar`). Add a new key there and set `data-fig` on the SVG.
+- **Résumé:** replace `assets/Shankhodeep_Chanda_Resume.pdf` and keep the same file name.
+- **Colours** are the CSS variables at the top of `styles.css`: seaborn's `darkgrid` background with matplotlib's tab:blue and tab:orange.

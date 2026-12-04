@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shankhodeep Chanda, data science</title>
+  <meta name="description" content="Shankhodeep Chanda is a data science student at Manipal University Jaipur building machine-learning models on real-world signals: steel-plant data, satellite imagery and Kepler light curves.">
+  <meta name="theme-color" content="#EAEAF2">
+  <meta property="og:title" content="Shankhodeep Chanda, data science">
+  <meta property="og:description" content="Machine-learning models on real-world signals: steel-plant data, satellite imagery and Kepler light curves.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="hero" aria-labelledby="name">
+    <div class="hero-text">
+      <h1 id="name">Shankhodeep Chanda</h1>
+      <p class="lede">I study data science at Manipal University Jaipur and build machine-learning models on noisy, real-world signals: steel-plant sensor logs, infrared satellite images of cyclones, and starlight from the Kepler telescope.</p>
+      <p class="hero-links">
+        <a class="btn btn-solid" href="mailto:shankhodeepchanda@gmail.com">Email me</a>
+        <a class="btn" href="assets/Shankhodeep_Chanda_Resume.pdf" target="_blank" rel="noopener">Open résumé (PDF)</a>
+        <a class="btn" href="https://github.com/ShankhodeepChanda" target="_blank" rel="noopener">GitHub</a>
+      </p>
+    </div>
+
+    <figure class="lightcurve">
+      <div class="lc-frame">
+        <canvas id="lc" role="img" aria-label="A star's light curve: scattered brightness readings around a steady level, with a dip where a planet passes in front of the star."></canvas>
+      </div>
+      <figcaption>A Kepler-style light curve. Move your pointer along it: the dip is a planet crossing its star, the signal my <a href="#exoplanet">Exoplanet Detector</a> is trained to find.</figcaption>
+    </figure>
+  </header>
+
+  <div class="layout">
+    <nav class="side" aria-label="Sections">
+      <p class="side-name">Shankhodeep Chanda</p>
+      <ul>
+        <li><a href="#about">About</a></li>
+        <li><a href="#experience">Experience</a></li>
+        <li><a href="#research">Research</a></li>
+        <li><a href="#projects">Projects</a></li>
+        <li><a href="#skills">Skills</a></li>
+        <li><a href="#education">Education</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </nav>
+
+    <main id="main">
+      <section id="about" aria-labelledby="about-h">
+        <h2 id="about-h">About</h2>
+        <p>I'm a third-year B.Tech student in Computer Science and Engineering, specialising in Data Science. Most of what I've built starts with a dataset that doesn't behave: plant measurements with outliers, satellite labels with leakage between train and test, light curves where only one star in twenty has a planet.</p>
+        <p>I've done two machine-learning internships at Tata Steel's Shavak Nanavati Technical Institute, written two research papers, and shipped a few projects end to end, from data cleaning to a dashboard someone else can use. I work mostly in Python, with React and FastAPI when a model needs a front end.</p>
+      </section>
+
+      <section id="experience" aria-labelledby="exp-h">
+        <h2 id="exp-h">Experience</h2>
+        <ol class="timeline">
+          <li class="entry">
+            <p class="when"><time datetime="2026-05">May</time> to <time datetime="2026-06">Jun 2026</time></p>
+            <div>
+              <h3>Data Science Intern, SNTI, Tata Steel</h3>
+              <p class="where">Jamshedpur, on site</p>
+              <p>Predicted how much magnesium and lime each batch needs in hot-metal desulfurization, using heat-level data from the LD2 Converter Shop. A Random Forest and XGBoost pipeline runs in two stages: the predicted magnesium feeds the lime model.</p>
+              <dl class="stats">
+                <div><dt>Mg model R²</dt><dd>0.72</dd></div>
+                <div><dt>Mg mean abs. error</dt><dd>4.77 kg</dd></div>
+                <div><dt>Within ±5 kg tolerance</dt><dd>68.4%</dd></div>
+                <div><dt>Heats on sulphur target</dt><dd>68.95%</dd></div>
+              </dl>
+              <p class="note">Magnesium costs about ₹300/kg, so tighter predictions cut over-injection directly.</p>
+            </div>
+          </li>
+          <li class="entry">
+            <p class="when"><time datetime="2025-12">Dec 2025</time> to <time datetime="2026-01">Jan 2026</time></p>
+            <div>
+              <h3>Data Science Intern, SNTI, Tata Steel</h3>
+              <p class="where">Hybrid</p>
+              <p>Modelled ladle-furnace superheat temperature on industrial data and classified heats falling in the critical 30–40 °C band. Cleaned the data, ran outlier analysis, and tuned Random Forest and XGBoost with GridSearchCV before choosing XGBoost.</p>
+              <dl class="stats">
+                <div><dt>Test RMSE</dt><dd>0.185</dd></div>
+              </dl>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <section id="research" aria-labelledby="res-h">
+        <h2 id="res-h">Research</h2>
+        <article class="paper">
+          <h3>CycloneSense: tropical-cyclone intensity estimation, track forecasting and live monitoring</h3>
+          <p class="where">2026</p>
+          <ul>
+            <li>Fine-tuned ResNet-18 on MODIS infrared satellite images, labelled from NOAA IBTrACS, to estimate a storm's wind speed.</li>
+            <li>Built a 149K-parameter GRU that forecasts track and intensity up to 48 hours ahead, deployed serverless behind a live web map.</li>
+            <li>Found a data-leakage flaw in the train/test split that had been making results look 9.8% better than they were, and fixed it.</li>
+          </ul>
+          <dl class="stats">
+            <div><dt>Wind-speed MAE</dt><dd>16.4 kt</dd></div>
+            <div><dt>Baseline MAE</dt><dd>22.0 kt</dd></div>
+            <div><dt>Track RMSE cut vs. persistence</dt><dd>2.8–8.3%</dd></div>
+          </dl>
+          <p class="links"><a href="https://cyclone-sense.vercel.app" target="_blank" rel="noopener">Open the live storm map</a></p>
+        </article>
+        <article class="paper">
+          <h3>Gas efficiency and security of modular ERC-721 (NFT) smart contracts</h3>
+          <p class="where">2026</p>
+          <ul>
+            <li>Compared three ERC-721 contracts written in Solidity with Hardhat and OpenZeppelin.</li>
+            <li>Ran a 16-variant factorial ablation to attribute the gas savings to individual features.</li>
+            <li>Tested security with behavioural tests and Slither static analysis.</li>
+          </ul>
+          <dl class="stats">
+            <div><dt>Single-mint gas saved</dt><dd>50–52%</dd></div>
+            <div><dt>10-token batch mint saved</dt><dd>79%</dd></div>
+          </dl>
+        </article>
+      </section>
+
+      <section id="projects" aria-labelledby="proj-h">
+        <h2 id="proj-h">Projects</h2>
+        <p class="section-intro">The projects pinned on my GitHub profile.</p>
+
+        <article class="project">
+          <figure class="fig" aria-hidden="true">
+            <svg data-fig="aria" viewBox="0 0 320 180"></svg>
+          </figure>
+          <div class="project-body">
+            <h3>ARIA, Autonomous Relationship Intelligence Agent</h3>
+            <p class="stack">React, TypeScript, FastAPI, Llama 3.1 on Groq</p>
+            <p>Four AI agents that take a bank prospect from a life event (a new job, a salary rise, a marriage, a new home) to an open account. Scout scores the lead, Profiler matches an SBI product, Engagement writes a personal message, and Onboarding guides eKYC. Built solo for the SBI Hackathon at Global Fintech Fest 2026, where it was shortlisted.</p>
+            <p class="links">
+              <a href="https://github.com/ShankhodeepChanda/ARIA-Autonomous-Relationship-Intelligence-Agent-" target="_blank" rel="noopener">View code</a>
+            </p>
+          </div>
+        </article>
+
+        <article class="project" id="exoplanet">
+          <figure class="fig" aria-hidden="true">
+            <svg data-fig="exo" viewBox="0 0 320 180"></svg>
+          </figure>
+          <div class="project-body">
+            <h3>Exoplanet Detector</h3>
+            <p class="stack">Python, scikit-learn, XGBoost, imbalanced-learn, Streamlit</p>
+            <p>Flags stars likely to host planets from NASA Kepler light curves: 3,197 brightness readings per star, with only about 5% of stars positive. I engineered features from each time series, balanced the classes with SMOTE and trained an ensemble, then put it behind a Streamlit app for live predictions.</p>
+            <dl class="stats">
+              <div><dt>ROC-AUC</dt><dd>≈ 0.90</dd></div>
+              <div><dt>Precision</dt><dd>≈ 85%</dd></div>
+              <div><dt>Recall</dt><dd>≈ 82%</dd></div>
+            </dl>
+            <p class="links">
+              <a href="https://exoplanet-detector-l2w7qx9azybshde66c2fqs.streamlit.app/" target="_blank" rel="noopener">Try the live app</a>
+              <a href="https://github.com/ShankhodeepChanda/Exoplanet-Detector" target="_blank" rel="noopener">View code</a>
+            </p>
+          </div>
+        </article>
+
+        <article class="project">
+          <figure class="fig" aria-hidden="true">
+            <svg data-fig="solar" viewBox="0 0 320 180"></svg>
+          </figure>
+          <div class="project-body">
+            <h3>Solar System</h3>
+            <p class="stack">HTML, CSS, JavaScript</p>
+            <p>An animated solar system in plain HTML, CSS and JavaScript. Every size is set in em, so changing one font-size scales the whole system. Each orbit is a circle with only its top border visible, rotated with keyframes, and JavaScript scatters the starfield.</p>
+            <p class="links">
+              <a href="https://ogsolarsystem.netlify.app" target="_blank" rel="noopener">See the live demo</a>
+              <a href="https://github.com/ShankhodeepChanda/Solar-System" target="_blank" rel="noopener">View code</a>
+            </p>
+          </div>
+        </article>
+
+        <div class="more">
+          <p>Deep-learning experiments, hackathon builds and smaller tools are on my GitHub.</p>
+          <a class="btn" href="https://github.com/ShankhodeepChanda?tab=repositories" target="_blank" rel="noopener">Browse all repositories on GitHub</a>
+        </div>
+      </section>
+
+      <section id="skills" aria-labelledby="skills-h">
+        <h2 id="skills-h">Skills</h2>
+        <dl class="skills">
+          <div><dt>Languages</dt><dd>Python, C/C++, Java, JavaScript, TypeScript, SQL, Solidity, HTML, CSS</dd></div>
+          <div><dt>Machine learning and data</dt><dd>scikit-learn, XGBoost, PyTorch, NumPy, pandas, Matplotlib, seaborn, Plotly, Power BI</dd></div>
+          <div><dt>Web, AI and blockchain</dt><dd>FastAPI, Flask, Streamlit, React, Groq LLM API, Hardhat, OpenZeppelin, Slither</dd></div>
+          <div><dt>Tools</dt><dd>Git, GitHub, Jupyter, MySQL, VS Code</dd></div>
+          <div><dt>Methods</dt><dd>Ensemble learning, hyperparameter tuning, feature engineering, exploratory analysis, CNNs, autoencoders, GRUs, LLM agents</dd></div>
+        </dl>
+      </section>
+
+      <section id="education" aria-labelledby="edu-h">
+        <h2 id="edu-h">Education</h2>
+        <ol class="timeline">
+          <li class="entry">
+            <p class="when">2024 to 2028</p>
+            <div>
+              <h3>Manipal University Jaipur</h3>
+              <p>B.Tech in Computer Science and Engineering (Data Science). CGPA 7.67 out of 10.</p>
+            </div>
+          </li>
+          <li class="entry">
+            <p class="when">2013 to 2024</p>
+            <div>
+              <h3>D.A.V. Public School</h3>
+              <p>Class XII: 68%. Class X: 90.5%.</p>
+            </div>
+          </li>
+        </ol>
+
+        <h3 class="sub">Certifications and achievements</h3>
+        <ul class="plain">
+          <li>Shortlisted, SBI Hackathon at Global Fintech Fest 2026 (idea submission phase)</li>
+          <li>SNTI, Tata Steel: Desulfurization Process Optimization (Jun 2026)</li>
+          <li>SNTI, Tata Steel: Ladle Furnace Superheat Optimisation (Dec 2025)</li>
+          <li>Red Hat OpenShift Applications (DO101), Red Hat Academy (Nov 2025)</li>
+        </ul>
+      </section>
+
+      <section id="contact" aria-labelledby="contact-h">
+        <h2 id="contact-h">Contact</h2>
+        <p>If you're hiring for data science or machine-learning roles, or want to talk about any of this work, email is the fastest way to reach me.</p>
+        <p class="email"><a href="mailto:shankhodeepchanda@gmail.com">shankhodeepchanda@gmail.com</a></p>
+        <ul class="contact-links">
+          <li><a href="https://www.linkedin.com/in/shankhodeep-chanda-892360284" target="_blank" rel="noopener">LinkedIn</a></li>
+          <li><a href="https://github.com/ShankhodeepChanda" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a href="https://x.com/og_shanks08" target="_blank" rel="noopener">X</a></li>
+          <li><a href="assets/Shankhodeep_Chanda_Resume.pdf" target="_blank" rel="noopener">Résumé (PDF)</a></li>
+        </ul>
+      </section>
+
+      <footer class="foot">
+        <p>Built by hand in HTML, CSS and JavaScript. Colours borrowed from matplotlib and seaborn.</p>
+      </footer>
+    </main>
+  </div>
+
+  <script src="main.js" defer></script>
+</body>
+</html>
