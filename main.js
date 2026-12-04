@@ -535,12 +535,26 @@
     if (name) { splitLetters(name); name.classList.add("settled"); }
 
     const containers = [];
-    const add = (el, unitSel, max, spread) => {
+    // opts.sx / opts.sy override the reach in px; opts.noShift grows units in place
+    // (used where each line holds one item); opts.onScale mirrors the scale elsewhere.
+    const add = (el, unitSel, max, spread, opts = {}) => {
       el.dataset.mag = "";
-      containers.push({ el, unitSel, max, spread });
+      containers.push({ el, unitSel, max, spread, opts });
     };
 
     if (name) add(name, ".split-ch", 1.28, 0.75);
+
+    // Sidebar links: a vertical dock. Each link grows from its left edge and its dash stretches with it.
+    const navList = document.querySelector(".side ul");
+    if (navList) {
+      navList.querySelectorAll("a").forEach(splitWords);
+      add(navList, ".mag-u", 1.38, 1, {
+        sx: 2000,            // horizontal position within the menu doesn't matter
+        sy: 30,              // reach about one link above and below
+        noShift: true,
+        onScale: (u, sc) => u.el.closest("a").style.setProperty("--m", sc.toFixed(4)),
+      });
+    }
     document.querySelectorAll("main h2").forEach((h) => add(h, ".split-ch", 1.3, 0.8));
     document.querySelectorAll(".stats").forEach((dl) => {
       dl.querySelectorAll("dt").forEach(splitWords);
@@ -583,18 +597,28 @@
       // Vertical reach follows the measured line height, so a hovered line
       // barely disturbs the lines above and below it.
       const lineH = units.length ? units.reduce((a, u) => a + u.h, 0) / units.length : fs;
-      const layout = { lines, sx: fs * c.spread, sy: lineH * (c.unitSel === ".split-ch" ? 0.42 : 0.5) };
+      const layout = {
+        lines,
+        sx: c.opts.sx ?? fs * c.spread,
+        sy: c.opts.sy ?? lineH * (c.unitSel === ".split-ch" ? 0.42 : 0.5),
+      };
       layouts.set(c.el, layout);
       return layout;
     }
     const layoutOf = (c) => layouts.get(c.el) || measure(c);
+
+    function clearUnit(c, u) {
+      u.el.style.transform = "";
+      u.s = 1; u.t = 0;
+      if (c.opts.onScale) c.opts.onScale(u, 1);
+    }
 
     function reset(c) {
       const layout = layouts.get(c.el);
       if (!layout) return;
       layout.lines.forEach((line) => {
         if (!line.active) return;
-        line.units.forEach((u) => { u.el.style.transform = ""; u.s = 1; u.t = 0; });
+        line.units.forEach((u) => clearUnit(c, u));
         line.active = false;
       });
     }
@@ -611,7 +635,7 @@
         const dy = line.y - cy;
         if (Math.abs(dy) > sy * 3) {
           if (line.active) {
-            line.units.forEach((u) => { u.el.style.transform = ""; u.s = 1; u.t = 0; });
+            line.units.forEach((u) => clearUnit(c, u));
             line.active = false;
           }
           return;
@@ -632,8 +656,9 @@
         });
         let before = 0;
         line.units.forEach((u) => {
-          u.t = before + u.extra / 2 - anchor;
+          u.t = c.opts.noShift ? 0 : before + u.extra / 2 - anchor;
           before += u.extra;
+          if (c.opts.onScale) c.opts.onScale(u, u.s);
           // Keep the shift even when the scale is ~1, or neighbours would collide.
           u.el.style.transform = (u.s > 1.0005 || Math.abs(u.t) > 0.1)
             ? `translate3d(${u.t.toFixed(2)}px, 0, 0) scale(${u.s.toFixed(4)})`

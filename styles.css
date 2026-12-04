@@ -232,15 +232,21 @@ a:hover { text-decoration-thickness: 2px; }
   .side a::before {
     content: "";
     display: block;
-    width: 1.25rem;
+    flex: none;
+    /* --m is the magnifier's scale for this link (1 at rest); the dash stretches with it */
+    width: calc(1.25rem * (1 + (var(--m, 1) - 1) * 2.2));
     height: 2px;
     background: currentColor;
     opacity: .45;
-    transition: width .2s ease, background-color .2s;
+    transition: width .38s cubic-bezier(.2, .8, .2, 1), background-color .2s;
   }
+  .side .mag-u { transform-origin: 0 55%; }
   .side a:hover { color: var(--ink); }
   .side a[aria-current="true"] { color: var(--ink); }
-  .side a[aria-current="true"]::before { width: 3rem; background: var(--orange); opacity: 1; height: 3px; }
+  .side a[aria-current="true"]::before {
+    width: calc(3rem * (1 + (var(--m, 1) - 1) * 1.2));
+    background: var(--orange); opacity: 1; height: 3px;
+  }
 }
 
 main { min-width: 0; }
