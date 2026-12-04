@@ -525,6 +525,23 @@ html.js .fig .pop { transition: transform .5s cubic-bezier(.3, 1.5, .5, 1) var(-
 }
 @keyframes underline-sweep { from { background-size: 0 2px; } to { background-size: 100% 2px; } }
 
+/* Hover magnifier: words (and heading letters) swell under the pointer.
+   JS sets the transform; these transitions make every change glide. */
+.mag-u {
+  display: inline-block;
+  transform-origin: 50% 70%;
+  transition: transform .38s cubic-bezier(.2, .8, .2, 1);
+}
+[data-mag] .split-ch {
+  transform-origin: 50% 75%;
+  transition: transform .38s cubic-bezier(.2, .8, .2, 1);
+}
+/* After a heading's entrance finishes, its letters answer the magnifier immediately */
+html.js .anim-ready.settled .split-ch {
+  transition: transform .38s cubic-bezier(.2, .8, .2, 1), opacity .6s ease, filter .8s ease;
+  transition-delay: 0s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html.js .anim-ready .split-ch,
   html.js [data-reveal],

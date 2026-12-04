@@ -383,22 +383,58 @@
    * Scroll animations
    * ------------------------------------------------------------------ */
   const canAnimate = !reduceMotion.matches && "IntersectionObserver" in window;
+  // The hover magnifier needs a mouse; touch screens and reduced motion skip it.
+  const canMagnify = !reduceMotion.matches && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+  // Split a heading into letter spans (kept inside non-breaking word spans).
+  function splitLetters(h) {
+    const text = h.textContent.trim().replace(/\s+/g, " ");
+    h.setAttribute("aria-label", text);
+    const wrap = document.createElement("span");
+    wrap.setAttribute("aria-hidden", "true");
+    let i = 0;
+    text.split(" ").forEach((word, w) => {
+      if (w > 0) wrap.append(" ");
+      const ws = document.createElement("span");
+      ws.className = "split-word";
+      for (const ch of word) {
+        const s = document.createElement("span");
+        s.className = "split-ch";
+        s.style.setProperty("--i", i++);
+        s.textContent = ch;
+        ws.appendChild(s);
+      }
+      wrap.appendChild(ws);
+    });
+    h.replaceChildren(wrap);
+    return i;
+  }
+
+  // Each stat value lives in its own span, so it can count up and be magnified.
+  document.querySelectorAll(".stats dd").forEach((dd) => {
+    const num = document.createElement("span");
+    num.className = "num mag-u";
+    num.textContent = dd.textContent;
+    dd.replaceChildren(num);
+  });
 
   // Count a stat up from zero, keeping its units and decimal places.
   function countUp(dd) {
+    const out = dd.querySelector(".num") || dd;
     const final = dd.dataset.final;
     const parts = final.split(/(\d+(?:\.\d+)?)/);
     const t0 = performance.now(), dur = 1200;
     function step(now) {
-      const t = Math.min(1, (now - t0) / dur);
+      // rAF timestamps can precede t0 slightly; clamp so the count never dips below zero.
+      const t = clamp((now - t0) / dur, 0, 1);
       const e = 1 - Math.pow(1 - t, 3);
-      dd.textContent = parts.map((p, i) => {
+      out.textContent = parts.map((p, i) => {
         if (i % 2 === 0) return p;
         const decimals = (p.split(".")[1] || "").length;
         return (parseFloat(p) * e).toFixed(decimals);
       }).join("");
       if (t < 1) requestAnimationFrame(step);
-      else dd.textContent = final;
+      else out.textContent = final;
     }
     requestAnimationFrame(step);
   }
@@ -406,6 +442,9 @@
   if (!canAnimate) {
     // Show the finished state of everything that would otherwise animate in.
     document.querySelectorAll(".fig, .stats").forEach((n) => n.classList.add("is-in"));
+    if (canMagnify) {
+      document.querySelectorAll("main h2").forEach((h) => { splitLetters(h); h.classList.add("settled"); });
+    }
   } else {
     const io = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
@@ -413,31 +452,18 @@
         const n = entry.target;
         n.classList.add("is-in");
         if (n.classList.contains("stats")) n.querySelectorAll("dd[data-final]").forEach(countUp);
+        if (n.classList.contains("anim-ready")) {
+          // Once the letters have landed, hand their transforms to the magnifier.
+          const count = n.querySelectorAll(".split-ch").length;
+          setTimeout(() => n.classList.add("settled"), count * 38 + 900);
+        }
         io.unobserve(n);
       });
     }, { rootMargin: "0px 0px -10% 0px", threshold: 0.12 });
 
     // 1. Section headings: split into letters that rise out of a blur.
     document.querySelectorAll("main h2").forEach((h) => {
-      const text = h.textContent.trim();
-      h.setAttribute("aria-label", text);
-      const wrap = document.createElement("span");
-      wrap.setAttribute("aria-hidden", "true");
-      let i = 0;
-      text.split(" ").forEach((word, w) => {
-        if (w > 0) wrap.append(" ");
-        const ws = document.createElement("span");
-        ws.className = "split-word";
-        for (const ch of word) {
-          const s = document.createElement("span");
-          s.className = "split-ch";
-          s.style.setProperty("--i", i++);
-          s.textContent = ch;
-          ws.appendChild(s);
-        }
-        wrap.appendChild(ws);
-      });
-      h.replaceChildren(wrap);
+      splitLetters(h);
       h.classList.add("anim-ready");
       io.observe(h);
     });
@@ -465,13 +491,190 @@
         const final = dd.textContent;
         if (!/\d/.test(final)) return;
         dd.dataset.final = final;
-        dd.textContent = final.replace(/\d+(?:\.\d+)?/g, (m) => (0).toFixed((m.split(".")[1] || "").length));
+        dd.querySelector(".num").textContent =
+          final.replace(/\d+(?:\.\d+)?/g, (m) => (0).toFixed((m.split(".")[1] || "").length));
       });
       io.observe(dl);
     });
 
     // 4. Project figures draw themselves.
     document.querySelectorAll(".fig").forEach((f) => io.observe(f));
+  }
+
+  /* ------------------------------------------------------------------
+   * Hover magnifier
+   * Text under the pointer swells like a dock: the nearest word (or letter,
+   * in headings) grows most, its neighbours a little, and words on the same
+   * line slide apart so nothing overlaps. CSS transitions smooth every step.
+   * ------------------------------------------------------------------ */
+  if (canMagnify) {
+    // Wrap each word of a text block in a span, leaving links and spacing intact.
+    function splitWords(root) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode: (n) => (n.nodeValue.trim() && !n.parentElement.closest(".mag-u, svg"))
+          ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
+      });
+      const nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach((node) => {
+        const frag = document.createDocumentFragment();
+        node.nodeValue.split(/(\s+)/).forEach((tok) => {
+          if (!tok) return;
+          if (/^\s+$/.test(tok)) { frag.append(tok); return; }
+          const span = document.createElement("span");
+          span.className = "mag-u";
+          span.textContent = tok;
+          frag.append(span);
+        });
+        node.replaceWith(frag);
+      });
+    }
+
+    // Your name, letter by letter.
+    const name = document.querySelector(".hero h1");
+    if (name) { splitLetters(name); name.classList.add("settled"); }
+
+    const containers = [];
+    const add = (el, unitSel, max, spread) => {
+      el.dataset.mag = "";
+      containers.push({ el, unitSel, max, spread });
+    };
+
+    if (name) add(name, ".split-ch", 1.28, 0.75);
+    document.querySelectorAll("main h2").forEach((h) => add(h, ".split-ch", 1.3, 0.8));
+    document.querySelectorAll(".stats").forEach((dl) => {
+      dl.querySelectorAll("dt").forEach(splitWords);
+      add(dl, ".mag-u", 1.25, 3.2);
+    });
+    document.querySelectorAll(
+      ".lede, main p:not(.links), .paper li, .plain li, main h3, .skills dt, .skills dd"
+    ).forEach((el) => {
+      if (el.closest(".stats")) return;
+      splitWords(el);
+      add(el, ".mag-u", 1.25, 3.2);
+    });
+
+    const byEl = new Map(containers.map((c) => [c.el, c]));
+    const layouts = new WeakMap();
+
+    // Measure each unit's untransformed box (offset* ignores transforms) relative to its container.
+    function measure(c) {
+      const cr = c.el.getBoundingClientRect();
+      const units = [...c.el.querySelectorAll(c.unitSel)].map((el) => {
+        const p = el.offsetParent || document.body;
+        const pr = p.getBoundingClientRect();
+        const w = el.offsetWidth, h = el.offsetHeight;
+        return {
+          el, w, h,
+          x: pr.left + p.clientLeft + el.offsetLeft - cr.left + w / 2,
+          y: pr.top + p.clientTop + el.offsetTop - cr.top + h / 2,
+          s: 1, t: 0,
+        };
+      });
+      // Group into visual lines.
+      const lines = [];
+      units.slice().sort((a, b) => a.y - b.y || a.x - b.x).forEach((u) => {
+        const line = lines[lines.length - 1];
+        if (line && Math.abs(line.y - u.y) < u.h * 0.5) line.units.push(u);
+        else lines.push({ y: u.y, units: [u], active: false });
+      });
+      lines.forEach((l) => l.units.sort((a, b) => a.x - b.x));
+      const fs = parseFloat(getComputedStyle(c.el).fontSize) || 16;
+      // Vertical reach follows the measured line height, so a hovered line
+      // barely disturbs the lines above and below it.
+      const lineH = units.length ? units.reduce((a, u) => a + u.h, 0) / units.length : fs;
+      const layout = { lines, sx: fs * c.spread, sy: lineH * (c.unitSel === ".split-ch" ? 0.42 : 0.5) };
+      layouts.set(c.el, layout);
+      return layout;
+    }
+    const layoutOf = (c) => layouts.get(c.el) || measure(c);
+
+    function reset(c) {
+      const layout = layouts.get(c.el);
+      if (!layout) return;
+      layout.lines.forEach((line) => {
+        if (!line.active) return;
+        line.units.forEach((u) => { u.el.style.transform = ""; u.s = 1; u.t = 0; });
+        line.active = false;
+      });
+    }
+
+    function magnify(c, clientX, clientY) {
+      // Headings wait until their entrance animation has finished.
+      if (c.el.classList.contains("anim-ready") && !c.el.classList.contains("settled")) return;
+      const layout = layoutOf(c);
+      const cr = c.el.getBoundingClientRect();
+      const cx = clientX - cr.left, cy = clientY - cr.top;
+      const { sx, sy } = layout;
+
+      layout.lines.forEach((line) => {
+        const dy = line.y - cy;
+        if (Math.abs(dy) > sy * 3) {
+          if (line.active) {
+            line.units.forEach((u) => { u.el.style.transform = ""; u.s = 1; u.t = 0; });
+            line.active = false;
+          }
+          return;
+        }
+        // Gaussian falloff in both directions.
+        const gy = Math.exp(-(dy * dy) / (2 * sy * sy));
+        line.units.forEach((u) => {
+          const dx = u.x - cx;
+          const g = gy * Math.exp(-(dx * dx) / (2 * sx * sx));
+          u.s = 1 + (c.max - 1) * g;
+          u.extra = u.w * (u.s - 1);
+        });
+        // Slide words apart by the room their neighbours gained, pinned at the
+        // pointer: text under the cursor stays put, the rest spreads outward.
+        let anchor = 0;
+        line.units.forEach((u) => {
+          anchor += u.extra * clamp((cx - (u.x - u.w / 2)) / u.w, 0, 1);
+        });
+        let before = 0;
+        line.units.forEach((u) => {
+          u.t = before + u.extra / 2 - anchor;
+          before += u.extra;
+          // Keep the shift even when the scale is ~1, or neighbours would collide.
+          u.el.style.transform = (u.s > 1.0005 || Math.abs(u.t) > 0.1)
+            ? `translate3d(${u.t.toFixed(2)}px, 0, 0) scale(${u.s.toFixed(4)})`
+            : "";
+        });
+        line.active = true;
+      });
+    }
+
+    let current = null, pending = null, frame = 0;
+    document.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      pending = e;
+      if (!frame) frame = requestAnimationFrame(() => {
+        frame = 0;
+        const ev = pending;
+        const host = ev.target instanceof Element ? ev.target.closest("[data-mag]") : null;
+        const c = host ? byEl.get(host) : null;
+        if (current && current !== c) reset(current);
+        current = c;
+        if (c) magnify(c, ev.clientX, ev.clientY);
+      });
+    }, { passive: true });
+    document.addEventListener("pointerleave", () => { if (current) { reset(current); current = null; } });
+    window.addEventListener("blur", () => { if (current) { reset(current); current = null; } });
+
+    // Layout changes invalidate the measurements.
+    const invalidate = () => {
+      containers.forEach((c) => { reset(c); layouts.delete(c.el); });
+    };
+    let resizeTimer = 0;
+    window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(invalidate, 150); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(invalidate);
+    // Count-ups change stat widths; re-measure stats after they settle.
+    document.querySelectorAll(".stats").forEach((dl) => {
+      new MutationObserver(() => {
+        const c = byEl.get(dl);
+        if (c) reset(c);
+        layouts.delete(dl);
+      }).observe(dl, { subtree: true, characterData: true, childList: true });
+    });
   }
 
   /* ------------------------------------------------------------------
