@@ -7,6 +7,7 @@
   --blue: #1F77B4;       /* tab:blue, marks only */
   --blue-text: #165E91;  /* tab:blue darkened for text, 5.5:1 */
   --orange: #FF7F0E;     /* tab:orange, marks only */
+  --red: #C8102E;        /* email hover, 5.3:1 on paper */
 
   --display: "Switzer", "Segoe UI", system-ui, sans-serif;   /* UI, labels, sub-headings */
   --body: "Switzer", "Segoe UI", system-ui, sans-serif;      /* reading text */
@@ -27,6 +28,7 @@
   --blue: #5DA5DA;
   --blue-text: #8EC4EB;  /* 8.7:1 on paper */
   --orange: #FF9A3C;
+  --red: #FF6B6B;        /* 6:1 on dark paper */
   --card: rgba(27, 31, 42, .86);
   color-scheme: dark;
 }
@@ -413,18 +415,18 @@ main .entry p,
 /* Contact */
 .email { margin: 1.5rem 0 1.5rem; }
 .email a {
-  font-family: var(--heading);
-  font-style: italic;
-  font-weight: 400;
-  font-size: clamp(1.7rem, 5.4vw, 3.2rem);
+  font-family: var(--display);
+  font-style: normal;
+  font-weight: 500;
+  font-size: clamp(1.15rem, 2.4vw, 1.6rem);
   letter-spacing: -0.01em;
   color: var(--ink);
-  text-decoration-color: var(--orange);
-  text-decoration-thickness: 3px;
-  text-underline-offset: .2em;
+  text-decoration: none;
   overflow-wrap: anywhere;
+  transition: color .2s ease;
 }
-.email a:hover { color: var(--blue-text); }
+.email a:hover,
+.email a:focus-visible { color: var(--red); }
 .contact-links {
   list-style: none; padding: 0; margin: 0;
   display: flex; flex-wrap: wrap; gap: .5rem 1.75rem;

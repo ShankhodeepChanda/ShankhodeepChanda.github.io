@@ -24,7 +24,9 @@
   </script>
   <link rel="preconnect" href="https://api.fontshare.com">
   <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
-  <link href="https://api.fontshare.com/v2/css?f[]=zodiak@400,401&amp;f[]=switzer@400,500,600&amp;display=swap" rel="stylesheet">
+  <!-- One link per family: Fontshare drops the second family from combined requests -->
+  <link href="https://api.fontshare.com/v2/css?f[]=zodiak@400,401&amp;display=swap" rel="stylesheet">
+  <link href="https://api.fontshare.com/v2/css?f[]=switzer@1&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
