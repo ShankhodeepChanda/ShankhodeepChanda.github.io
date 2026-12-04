@@ -8,9 +8,9 @@
   --blue-text: #165E91;  /* tab:blue darkened for text, 5.5:1 */
   --orange: #FF7F0E;     /* tab:orange, marks only */
 
-  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
-  --body: "Newsreader", Georgia, "Times New Roman", serif;
-  --heading: "Unbounded", "Bricolage Grotesque", system-ui, sans-serif;
+  --display: "Geist", "Segoe UI", system-ui, sans-serif;     /* UI, labels, sub-headings */
+  --body: "Geist", "Segoe UI", system-ui, sans-serif;        /* reading text */
+  --heading: "Instrument Serif", Georgia, "Times New Roman", serif;  /* name, headings, figures */
 
   --measure: 66ch;
   --gutter: clamp(1.25rem, 4vw, 3rem);
@@ -70,8 +70,9 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--body);
-  font-size: 1.1875rem;
-  line-height: 1.6;
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  font-weight: 400;
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -134,18 +135,20 @@ a:hover { text-decoration-thickness: 2px; }
 }
 
 .hero h1 {
-  font-size: clamp(3rem, 9.5vw, 7.75rem);
-  font-weight: 800;
-  letter-spacing: -0.045em;
+  font-family: var(--heading);
+  font-size: clamp(3.4rem, 10.5vw, 8.5rem);
+  font-weight: 400;
+  letter-spacing: -0.025em;
   line-height: .92;
-  font-variation-settings: "opsz" 96;
   margin-bottom: 1.75rem;
   max-width: 12ch;
 }
 
 .lede {
-  font-size: clamp(1.2rem, 1.9vw, 1.45rem);
-  line-height: 1.5;
+  font-size: clamp(1.125rem, 1.6vw, 1.3rem);
+  font-weight: 350;
+  line-height: 1.55;
+  color: var(--ink);
   max-width: 44ch;
   margin-bottom: 1.75rem;
 }
@@ -159,7 +162,7 @@ a:hover { text-decoration-thickness: 2px; }
     column-gap: clamp(2rem, 5vw, 5rem);
     align-items: end;
   }
-  .hero h1 { grid-row: 1 / span 2; margin-bottom: 0; font-size: clamp(3rem, 7.4vw, 7rem); }
+  .hero h1 { grid-row: 1 / span 2; margin-bottom: 0; font-size: clamp(3.4rem, 8.6vw, 8.25rem); }
   .lede { grid-column: 2; }
   .hero-links { grid-column: 2; }
 }
@@ -249,17 +252,17 @@ main > section:first-child { border-top-color: transparent; }
 
 main h2 {
   font-family: var(--heading);
-  font-size: clamp(1.7rem, 3.1vw, 2.35rem);
-  font-weight: 750;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-  margin-bottom: 1.9rem;
+  font-size: clamp(2.4rem, 4.4vw, 3.4rem);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.05;
+  margin-bottom: 1.6rem;
 }
 
 main h3 {
-  font-size: 1.3rem;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   margin-bottom: .3rem;
 }
 
@@ -327,9 +330,9 @@ main .entry p,
 .stats dd {
   margin: 0;
   font-family: var(--heading);
-  font-weight: 600;
-  font-size: 1.4rem;
-  letter-spacing: -0.02em;
+  font-weight: 400;
+  font-size: 2rem;
+  letter-spacing: -0.01em;
   line-height: 1.2;
   font-variant-numeric: tabular-nums lining-nums;
 }
@@ -411,9 +414,10 @@ main .entry p,
 .email { margin: 1.5rem 0 1.5rem; }
 .email a {
   font-family: var(--heading);
-  font-weight: 600;
-  font-size: clamp(1.05rem, 3.6vw, 2.05rem);
-  letter-spacing: -0.025em;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(1.7rem, 5.4vw, 3.2rem);
+  letter-spacing: -0.01em;
   color: var(--ink);
   text-decoration-color: var(--orange);
   text-decoration-thickness: 3px;
@@ -430,12 +434,7 @@ main .entry p,
   font-family: var(--display); font-weight: 600;
 }
 
-.foot {
-  padding: 4rem 0 3rem;
-  color: var(--ink-2);
-  font-size: .95rem;
-}
-.foot p { margin: 0; }
+#contact { padding-bottom: 6rem; }
 
 /* Mobile section nav: none needed beyond hero links; sections are short */
 @media (max-width: 1023px) {
@@ -446,20 +445,20 @@ main .entry p,
    Animations (only when JS is running; everything is visible without it)
    ===================================================================== */
 
-/* Section headings: letters sweep in from hairline to heavy weight */
+/* Section headings: letters rise out of a blur, one after another */
 .split-word { display: inline-block; white-space: nowrap; }
 .split-ch { display: inline-block; }
 html.js .anim-ready .split-ch {
-  font-weight: 200;
   opacity: 0;
-  transform: translateY(.35em);
+  filter: blur(8px);
+  transform: translateY(.3em);
   transition:
-    font-weight .9s cubic-bezier(.2, .7, .2, 1),
-    opacity .5s ease,
-    transform .7s cubic-bezier(.2, .7, .2, 1);
-  transition-delay: calc(var(--i) * 32ms);
+    opacity .6s ease,
+    filter .8s cubic-bezier(.2, .7, .2, 1),
+    transform .8s cubic-bezier(.2, .7, .2, 1);
+  transition-delay: calc(var(--i) * 38ms);
 }
-html.js .anim-ready.is-in .split-ch { font-weight: 750; opacity: 1; transform: none; }
+html.js .anim-ready.is-in .split-ch { opacity: 1; filter: none; transform: none; }
 
 /* Blocks rise into place, staggered within their group */
 html.js [data-reveal] {
@@ -533,7 +532,7 @@ html.js .fig .pop { transition: transform .5s cubic-bezier(.3, 1.5, .5, 1) var(-
   .timeline .when::before {
     transition: none !important;
   }
-  html.js .anim-ready .split-ch { font-weight: 750; opacity: 1; transform: none; }
+  html.js .anim-ready .split-ch { opacity: 1; filter: none; transform: none; }
   html.js [data-reveal] { opacity: 1; transform: none; }
   html.js .stats:not(.is-in) > div::before { transform: none; }
   html.js .fig:not(.is-in) .draw { stroke-dashoffset: 0; }
